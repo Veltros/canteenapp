@@ -174,20 +174,23 @@ fun AddMenuScreen(navController: NavController) {
                             // For now, use empty string
                             val imageUrl = ""
 
-                            val result = repository.addMenu(
+                            // Gunakan submitMenuRequest agar butuh ACC admin
+                            val result = repository.submitMenuRequest(
+                                sellerId = user.id,
+                                sellerName = user.name,
                                 canteenId = canteen.id,
                                 canteenName = canteen.name,
                                 name = name,
                                 price = priceInt,
-                                imageUrl = imageUrl,
+                                imageUrl = imageUrl, // TODO: Upload ke storage
                                 category = category
                             )
 
                             result.onSuccess {
                                 Toast.makeText(
                                     context,
-                                    "Menu berhasil ditambahkan 🎉",
-                                    Toast.LENGTH_SHORT
+                                    "Request menu telah dikirim ke Admin 🎉",
+                                    Toast.LENGTH_LONG
                                 ).show()
 
                                 navController.popBackStack()

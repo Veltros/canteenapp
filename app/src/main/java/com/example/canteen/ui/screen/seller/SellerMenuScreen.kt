@@ -57,9 +57,17 @@ fun SellerMenuScreen(navController: NavController) {
         scope.launch {
             isLoading = true
             if (canteenId.isNotEmpty()) {
-                repository.getMenuByCanteen(canteenId).onSuccess { menuList = it }
+                repository.getMenuByCanteen(canteenId)
+                    .onSuccess { menuList = it }
+                    .onFailure { snackMsg = "Gagal memuat menu: ${it.message}" }
             }
             isLoading = false
+        }
+    }
+
+    LaunchedEffect(canteenId) {
+        if (canteenId.isNotEmpty()) {
+            loadMenu()
         }
     }
 
@@ -71,11 +79,9 @@ fun SellerMenuScreen(navController: NavController) {
                 if (canteen != null) {
                     canteenId = canteen.id
                     canteenName = canteen.name
-                    repository.getMenuByCanteen(canteen.id).onSuccess { menuList = it }
                 }
             }
         }
-        isLoading = false
     }
 
     LaunchedEffect(snackMsg) {

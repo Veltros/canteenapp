@@ -134,7 +134,6 @@ class FirebaseRepository {
         return try {
             val snapshot = firestore.collection("menu")
                 .whereEqualTo("canteenId", canteenId)
-                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
 
@@ -148,7 +147,7 @@ class FirebaseRepository {
                     imageUrl = doc.getString("imageUrl") ?: "",
                     category = doc.getString("category") ?: ""
                 )
-            }
+            }.sortedByDescending { it.id } // Manual sort to avoid index requirement for now
             Result.success(menuList)
         } catch (e: Exception) {
             Result.failure(e)
@@ -362,14 +361,10 @@ class FirebaseRepository {
         }
     }
 
-    /**
-     * Admin: ambil semua menu request yang masih pending
-     */
     suspend fun getPendingMenuRequests(): Result<List<MenuRequest>> {
         return try {
             val snapshot = firestore.collection("menu_requests")
                 .whereEqualTo("status", "pending")
-                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
 
@@ -389,16 +384,14 @@ class FirebaseRepository {
                     type = doc.getString("type") ?: "add",
                     createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis()
                 )
-            }
+            }.sortedByDescending { it.createdAt }
             Result.success(requests)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    /**
-     * Seller: ambil semua menu request milik seller tertentu (buat lihat status)
-     */
+
     suspend fun getMenuRequestsBySeller(sellerId: String): Result<List<MenuRequest>> {
         return try {
             val snapshot = firestore.collection("menu_requests")
@@ -703,13 +696,22 @@ class FirebaseRepository {
                     "name" to item.name,
                     "price" to item.price,
                     "quantity" to item.quantity,
-                    "imageUrl" to item.imageUrl
+                    "imageUrl" to item.imageUrl,
+                    "canteenId" to item.canteenId,
+                    "canteenName" to item.canteenName
                 )
             }
+
+            // Ambil canteenId dari item pertama
+            val firstItem = items.firstOrNull()
+            val canteenId = firstItem?.canteenId ?: ""
+            val canteenName = firstItem?.canteenName ?: ""
 
             val orderData = hashMapOf(
                 "userId" to userId,
                 "userName" to userName,
+                "canteenId" to canteenId,
+                "canteenName" to canteenName,
                 "items" to orderItems,
                 "totalPrice" to totalPrice,
                 "status" to "pending",
@@ -727,11 +729,11 @@ class FirebaseRepository {
         return try {
             val snapshot = firestore.collection("orders")
                 .whereEqualTo("userId", userId)
-                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
 
             val orders = snapshot.documents.map { doc -> doc.toOrder() }
+                .sortedByDescending { it.createdAt }
             Result.success(orders)
         } catch (e: Exception) {
             Result.failure(e)
@@ -742,11 +744,11 @@ class FirebaseRepository {
         return try {
             val snapshot = firestore.collection("orders")
                 .whereEqualTo("canteenId", canteenId)
-                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
 
             val orders = snapshot.documents.map { doc -> doc.toOrder() }
+                .sortedByDescending { it.createdAt }
             Result.success(orders)
         } catch (e: Exception) {
             Result.failure(e)
@@ -761,11 +763,11 @@ class FirebaseRepository {
             val snapshot = firestore.collection("orders")
                 .whereEqualTo("canteenId", canteenId)
                 .whereIn("status", listOf("done", "completed", "selesai"))
-                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                 .get()
                 .await()
 
             val orders = snapshot.documents.map { doc -> doc.toOrder() }
+                .sortedByDescending { it.createdAt }
             Result.success(orders)
         } catch (e: Exception) {
             Result.failure(e)
@@ -856,9 +858,6 @@ class FirebaseRepository {
         }
     }
 
-    // =============================
-    // 🔧 PRIVATE HELPERS
-    // =============================
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toOrder(): Order {
         val itemsList = (get("items") as? List<Map<String, Any>>)?.map {
@@ -886,10 +885,6 @@ class FirebaseRepository {
         )
     }
 }
-
-// =============================
-// 📦 DATA MODELS
-// =============================
 
 data class MenuRequest(
     val id: String = "",

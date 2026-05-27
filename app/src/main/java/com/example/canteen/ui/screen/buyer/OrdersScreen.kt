@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,11 +21,14 @@ import com.example.canteen.data.FirebaseRepository
 import com.example.canteen.data.Order
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.*
 
 @Composable
 fun OrdersScreen(navController: NavController) {
-    val context = LocalContext.current
     val repository = remember { FirebaseRepository() }
     val scope = rememberCoroutineScope()
 
@@ -31,20 +36,24 @@ fun OrdersScreen(navController: NavController) {
     var isLoading by remember { mutableStateOf(true) }
     var cartCount by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    // Fungsi refresh untuk "real-time" manual / polling ringan
+    fun loadData() {
         scope.launch {
             val userResult = repository.getCurrentUser()
             userResult.onSuccess { user ->
-                // Ambil pesanan user
-                repository.getOrdersByUser(user.id).onSuccess {
-                    orders = it
-                }
-                // Ambil cart count untuk badge
-                repository.getCartCount(user.id).onSuccess {
-                    cartCount = it
-                }
+                repository.getOrdersByUser(user.id).onSuccess { orders = it }
+                repository.getCartCount(user.id).onSuccess { cartCount = it }
             }
             isLoading = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        loadData()
+        // Polling setiap 10 detik agar terasa real-time
+        while(true) {
+            delay(10000)
+            loadData()
         }
     }
 
@@ -55,21 +64,27 @@ fun OrdersScreen(navController: NavController) {
                 currentRoute = "orders",
                 cartCount = cartCount
             )
-        }
+        },
+        containerColor = GrayBg
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
                 .padding(paddingValues)
-                .padding(16.dp)
         ) {
-            Text(
-                text = "Pesanan Saya",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(12.dp))
+            // ── Top Bar ───────────────────────────────────────────
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = White,
+                shadowElevation = 1.dp
+            ) {
+                Text(
+                    text = "Pesanan Saya",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
 
             if (isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -77,12 +92,20 @@ fun OrdersScreen(navController: NavController) {
                 }
             } else if (orders.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Belum ada pesanan 📭", color = GrayText)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.ReceiptLong, null, modifier = Modifier.size(64.dp), tint = GrayInput)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text("Belum ada pesanan", color = GrayText)
+                    }
                 }
             } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(orders) { order ->
-                        OrderCard(order = order)
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    items(orders, key = { it.id }) { order ->
+                        BuyerOrderCard(order = order)
                     }
                 }
             }
@@ -91,48 +114,80 @@ fun OrdersScreen(navController: NavController) {
 }
 
 @Composable
-fun OrderCard(order: Order) {
+fun BuyerOrderCard(order: Order) {
+    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id")) }
+    
+    val (statusLabel, statusColor, bgColor) = when (order.status) {
+        "pending" -> Triple("Menunggu Konfirmasi", Color(0xFFFFA000), Color(0xFFFFF8E1))
+        "processing", "diproses" -> Triple("Sedang Diproses", Color(0xFF2196F3), Color(0xFFE3F2FD))
+        "done", "completed", "selesai" -> Triple("Selesai", GreenSuccess, Color(0xFFE8F5E9))
+        else -> Triple(order.status, GrayText, GrayInput)
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = White)
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
             ) {
-                Text(order.canteenName, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(order.canteenName, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(dateFormat.format(Date(order.createdAt)), fontSize = 11.sp, color = GrayText)
+                }
+                
+                Card(
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = bgColor)
+                ) {
+                    Text(
+                        text = statusLabel,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = GrayBg, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Items
+            order.items.forEach { item ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("${item.quantity}x ${item.name}", fontSize = 13.sp, color = Black)
+                    Text("Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}", fontSize = 13.sp, color = GrayText)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = GrayBg, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Total Pembayaran", fontSize = 12.sp, color = GrayText)
                 Text(
-                    text = when (order.status) {
-                        "pending" -> "Pending"
-                        "diproses" -> "Diproses"
-                        "selesai" -> "Selesai"
-                        else -> order.status
-                    },
-                    color = when (order.status) {
-                        "pending" -> YellowPrimary
-                        "diproses" -> Color(0xFFFF9800)
-                        "selesai" -> GreenSuccess
-                        else -> GrayText
-                    },
-                    fontWeight = FontWeight.SemiBold
+                    "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(order.totalPrice)}",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp,
+                    color = Black
                 )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            order.items.forEach { item ->
-                Text("${item.name} x${item.quantity}", fontSize = 14.sp)
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                "Total: Rp ${order.totalPrice}",
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.End)
-            )
         }
     }
 }

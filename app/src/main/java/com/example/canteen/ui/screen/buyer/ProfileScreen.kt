@@ -151,50 +151,6 @@ fun ProfileScreen(navController: NavController) {
                     }
                 }
             }
-
-            // Activity section placeholder
-            item {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = White),
-                    elevation = CardDefaults.cardElevation(2.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Activity", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            "DATA BELANJA BULAN JANUARI",
-                            fontSize = 12.sp,
-                            color = GrayText,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                            verticalAlignment = Alignment.Bottom
-                        ) {
-                            val data = listOf(60, 80, 40, 90, 70, 50, 85)
-                            val days = listOf("S", "M", "T", "W", "T", "F", "S")
-                            data.forEachIndexed { index, value ->
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(
-                                        modifier = Modifier
-                                            .width(24.dp)
-                                            .height((value * 1.2f).dp)
-                                            .background(YellowPrimary, RoundedCornerShape(4.dp))
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Text(days[index], fontSize = 10.sp, color = GrayText)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }

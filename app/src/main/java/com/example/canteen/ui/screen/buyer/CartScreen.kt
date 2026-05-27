@@ -54,27 +54,34 @@ fun CartScreen(navController: NavController) {
     val totalPrice = cartItems.sumOf { it.price * it.quantity }
 
     Scaffold(
+        topBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = White,
+                shadowElevation = 1.dp
+            ) {
+                Text(
+                    text = "Keranjang",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        },
         bottomBar = {
             BottomNavBar(
                 navController = navController,
                 currentRoute = "cart",
                 cartCount = cartCount
             )
-        }
+        },
+        containerColor = GrayBg
     ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
                 .padding(paddingValues)
         ) {
-            Text(
-                text = "Keranjang",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(16.dp)
-            )
-
             if (isLoading || isCheckingOut) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = YellowPrimary)

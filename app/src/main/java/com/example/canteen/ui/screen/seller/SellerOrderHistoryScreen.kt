@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.canteen.data.CartItem
 import com.example.canteen.data.FirebaseRepository
 import com.example.canteen.data.Order
+import com.example.canteen.ui.component.SellerBottomNavBar
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -82,6 +83,12 @@ fun SellerOrderHistoryScreen(navController: NavController) {
                     containerColor = White,
                     titleContentColor = Black
                 )
+            )
+        },
+        bottomBar = {
+            SellerBottomNavBar(
+                navController = navController,
+                currentRoute = "seller_profile" // Or create a new route if needed, but for now we reuse history under profile context
             )
         },
         containerColor = GrayBg

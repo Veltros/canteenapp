@@ -226,7 +226,20 @@ fun HomeScreen(navController: NavController) {
                             items(filtered) { item ->
                                 MenuGridCard(
                                     item = item,
-                                    onClick = { navController.navigate("menu_detail/${item.id}") }
+                                    onClick = { navController.navigate("menu_detail/${item.id}") },
+                                    actionButton = {
+                                        Button(
+                                            onClick = { navController.navigate("menu_detail/${item.id}") },
+                                            colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(vertical = 6.dp)
+                                        ) {
+                                            Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Pesan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -240,6 +253,7 @@ fun HomeScreen(navController: NavController) {
 @Composable
 fun MenuGridCard(
     item: MenuItem,
+    actionButton: @Composable (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     Card(
@@ -251,6 +265,7 @@ fun MenuGridCard(
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
+            // ... (Bagian gambar tetap sama)
             if (item.imageUrl.isNotEmpty()) {
                 Image(
                     painter = rememberAsyncImagePainter(item.imageUrl),
@@ -267,15 +282,10 @@ fun MenuGridCard(
                         .fillMaxWidth()
                         .height(120.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(GrayInput),
+                        .background(GrayBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.BrokenImage,
-                        null,
-                        tint = GrayText,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    Icon(Icons.Default.Fastfood, null, tint = YellowPrimary, modifier = Modifier.size(32.dp))
                 }
             }
 
@@ -284,10 +294,9 @@ fun MenuGridCard(
                 item.name,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                maxLines = 2,
+                maxLines = 1,
                 color = Black
             )
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 item.canteenName,
                 fontSize = 11.sp,
@@ -298,27 +307,13 @@ fun MenuGridCard(
             Text(
                 "Rp ${String.format("%,d", item.price).replace(',', '.')}",
                 color = YellowPrimary,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = onClick,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = YellowPrimary,
-                    contentColor = Black
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add",
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Pesan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            
+            if (actionButton != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                actionButton()
             }
         }
     }

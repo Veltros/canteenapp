@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -24,6 +24,8 @@ import com.example.canteen.data.FirebaseRepository
 import com.example.canteen.data.MenuItem
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import java.util.*
 
 @Composable
 fun MenuDetailScreen(
@@ -35,11 +37,15 @@ fun MenuDetailScreen(
     val scope = rememberCoroutineScope()
 
     var menuItem by remember { mutableStateOf<MenuItem?>(null) }
+    var userRole by remember { mutableStateOf("buyer") }
     var quantity by remember { mutableStateOf(1) }
     var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         scope.launch {
+            repository.getCurrentUser().onSuccess { user ->
+                userRole = user.role
+            }
             val result = repository.getMenuById(menuId)
             result.onSuccess {
                 menuItem = it
@@ -161,38 +167,62 @@ fun MenuDetailScreen(
 
                     Spacer(modifier = Modifier.weight(1f))
 
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                val userId = repository.getCurrentUserId()
-                                if (userId != null) {
-                                    repository.addToCart(userId, item, quantity)
-                                        .onSuccess {
-                                            Toast.makeText(context, "Ditambahkan ke keranjang", Toast.LENGTH_SHORT).show()
-                                            navController.popBackStack()
-                                        }
-                                        .onFailure {
-                                            Toast.makeText(context, "Gagal menambahkan", Toast.LENGTH_SHORT).show()
-                                        }
-                                } else {
-                                    Toast.makeText(context, "Silakan login ulang", Toast.LENGTH_SHORT).show()
+                    // 🛒 ADD TO CART (Hanya untuk buyer)
+                    if (userRole == "buyer") {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    val userId = repository.getCurrentUserId()
+                                    if (userId != null) {
+                                        repository.addToCart(userId, item, quantity)
+                                            .onSuccess {
+                                                Toast.makeText(context, "Ditambahkan ke keranjang", Toast.LENGTH_SHORT).show()
+                                                navController.popBackStack()
+                                            }
+                                            .onFailure {
+                                                Toast.makeText(context, "Gagal menambahkan", Toast.LENGTH_SHORT).show()
+                                            }
+                                    } else {
+                                        Toast.makeText(context, "Silakan login ulang", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = YellowPrimary,
+                                contentColor = Black
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            val formattedPrice = NumberFormat.getNumberInstance(Locale("id")).format(item.price * quantity)
+                            Text(
+                                text = "Add to Cart - Rp $formattedPrice",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        // Tampilan untuk Admin / Seller
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = GrayBg),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Info, null, tint = GrayText)
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Text(
+                                    "Hanya akun Pembeli yang dapat melakukan pemesanan.",
+                                    fontSize = 13.sp,
+                                    color = GrayText
+                                )
                             }
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = YellowPrimary,
-                            contentColor = Black
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "Add to Cart - Rp ${item.price * quantity}",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        }
                     }
                 }
             }

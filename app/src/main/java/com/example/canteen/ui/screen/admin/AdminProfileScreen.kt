@@ -185,7 +185,7 @@ fun AdminProfileScreen(navController: NavController) {
                 HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = GrayBg)
                 AdminNavRow(
                     icon = Icons.Default.MenuBook,
-                    label = "Daftar Semua Menu",
+                    label = "Monitoring Semua Menu",
                     onClick = { navController.navigate("admin_menu") }
                 )
                 Spacer(modifier = Modifier.height(8.dp))

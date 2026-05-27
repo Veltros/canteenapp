@@ -42,9 +42,13 @@ fun AdminMenuRequestScreen(navController: NavController) {
     fun loadRequests() {
         scope.launch {
             isLoading = true
-            repository.getPendingMenuRequests().onSuccess {
-                requests = it
-            }
+            repository.getPendingMenuRequests()
+                .onSuccess {
+                    requests = it
+                }
+                .onFailure {
+                    snackbarMessage = "Gagal memuat data: ${it.message}"
+                }
             isLoading = false
         }
     }

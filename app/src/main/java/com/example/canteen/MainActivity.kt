@@ -5,8 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
@@ -24,6 +23,7 @@ import com.example.canteen.ui.screen.admin.AdminAddMenuScreen
 import com.example.canteen.ui.screen.admin.AdminHomeScreen
 import com.example.canteen.ui.screen.admin.AdminMenuRequestScreen
 import com.example.canteen.ui.screen.admin.AdminMenuScreen
+import com.example.canteen.ui.screen.admin.AdminProfileScreen
 import com.example.canteen.ui.screen.admin.AdminSellerRequestsScreen
 import com.example.canteen.ui.screen.buyer.CartScreen
 import com.example.canteen.ui.screen.buyer.HomeScreen
@@ -75,14 +75,14 @@ class   MainActivity : ComponentActivity() {
                 }
 
                 if (startDestination != null) {
-                    Scaffold(
-                        modifier = Modifier.fillMaxSize()
-                    ) { innerPadding ->
-
+                    // Gunakan Surface agar tidak ada bar bawaan dari Scaffold luar
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
                         NavHost(
                             navController = navController,
-                            startDestination = startDestination!!,
-                            modifier = Modifier.padding(innerPadding)
+                            startDestination = startDestination!!
                         ) {
 
                             // 🔐 AUTH
@@ -185,6 +185,10 @@ class   MainActivity : ComponentActivity() {
 
                             composable("admin_menu_requests") {
                                 AdminMenuRequestScreen(navController = navController)
+                            }
+
+                            composable("admin_profile") {
+                                AdminProfileScreen(navController = navController)
                             }
 
                             // 📝 SELLER REQUEST

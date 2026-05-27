@@ -1,21 +1,23 @@
 package com.example.canteen.ui.screen.seller
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,11 +26,11 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.MenuItem
 import com.example.canteen.ui.component.SellerBottomNavBar
+import com.example.canteen.ui.screen.buyer.MenuGridCard
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
-import java.util.*
 
 @Composable
 fun SellerHomeScreen(navController: NavController) {
@@ -39,40 +41,33 @@ fun SellerHomeScreen(navController: NavController) {
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
     val sellerName = sharedPref.getString("name", "Seller") ?: "Seller"
-    val sellerEmail = sharedPref.getString("email", "") ?: ""
 
-    var pendingOrderCount by remember { mutableStateOf(0) }
-    var pendingMenuRequestCount by remember { mutableStateOf(0) }
+    var searchQuery by remember { mutableStateOf("") }
+    var menuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var canteenId by remember { mutableStateOf("") }
     var canteenName by remember { mutableStateOf("") }
-    var todayRevenue by remember { mutableStateOf(0) }
-    var todayOrderCount by remember { mutableStateOf(0) }
+    var pendingOrderCount by remember { mutableStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    fun loadData() {
         scope.launch {
             repository.getCurrentUser().onSuccess { user ->
                 repository.getCanteenByOwnerId(user.id).onSuccess { canteen ->
                     if (canteen != null) {
+                        canteenId = canteen.id
                         canteenName = canteen.name
-
                         repository.getOrdersForSeller(canteen.id).onSuccess { orders ->
                             pendingOrderCount = orders.count { it.status == "pending" }
                         }
-
-                        repository.getCompletedOrdersForSeller(canteen.id).onSuccess { completed ->
-                            val since24h = System.currentTimeMillis() - 86_400_000L
-                            val todayOrders = completed.filter { it.createdAt >= since24h }
-                            todayOrderCount = todayOrders.size
-                            todayRevenue = todayOrders.sumOf { it.totalPrice }
-                        }
                     }
                 }
-
-                repository.getMenuRequestsBySeller(user.id).onSuccess { requests ->
-                    pendingMenuRequestCount = requests.count { it.status == "pending" }
-                }
             }
+            repository.getAllMenu().onSuccess { menuList = it }
+            isLoading = false
         }
     }
+
+    LaunchedEffect(Unit) { loadData() }
 
     Scaffold(
         bottomBar = {
@@ -81,18 +76,16 @@ fun SellerHomeScreen(navController: NavController) {
                 currentRoute = "seller_home",
                 pendingOrderCount = pendingOrderCount
             )
-        },
-        containerColor = GrayBg
+        }
     ) { paddingValues ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(GrayBg)
                 .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
         ) {
-
-            // ── Top Bar ───────────────────────────────────────────
+            // ── Top Bar (Buyer Style) ───────────────────────────
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -103,280 +96,134 @@ fun SellerHomeScreen(navController: NavController) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(YellowPrimary),
+                        modifier = Modifier.size(40.dp).clip(CircleShape).background(YellowPrimary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = sellerName.firstOrNull()?.uppercase() ?: "S",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
-                            color = Black
-                        )
+                        Text(sellerName.firstOrNull()?.uppercase() ?: "S", fontWeight = FontWeight.Bold, color = Black)
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text(
-                            text = "Halo, $sellerName 👋",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Black
-                        )
-                        Text(
-                            text = if (canteenName.isNotEmpty()) "🏪 $canteenName" else sellerEmail,
-                            fontSize = 12.sp,
-                            color = GrayText
-                        )
+                        Text("Halo, $sellerName 👋", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(if (canteenName.isNotEmpty()) "🏪 $canteenName" else "Seller Mode", fontSize = 12.sp, color = GrayText)
                     }
                 }
-
-                // 🔔 Notif bell — badge kalau ada menu request pending
-                BadgedBox(
-                    badge = {
-                        if (pendingMenuRequestCount > 0) {
-                            Badge(containerColor = RedError) {
-                                Text(
-                                    text = pendingMenuRequestCount.toString(),
-                                    fontSize = 9.sp,
-                                    color = White
-                                )
-                            }
-                        }
-                    }
-                ) {
-                    IconButton(onClick = { navController.navigate("seller_menu_requests") }) {
-                        Icon(
-                            Icons.Outlined.Notifications,
-                            contentDescription = "Status Request",
-                            tint = Black
-                        )
-                    }
+                IconButton(onClick = { navController.navigate("profile") }) {
+                    Icon(Icons.Default.Person, null, tint = Black)
                 }
             }
 
-            // ── Stat Cards ────────────────────────────────────────
+            // ── Seller Quick Actions ──────────────────────────────
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(White)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                StatChip(
+                QuickActionCard(
                     modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Receipt,
-                    value = "$todayOrderCount",
-                    label = "Pesanan Hari Ini"
-                )
-                StatChip(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.TrendingUp,
-                    value = "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(todayRevenue)}",
-                    label = "Pendapatan"
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // ── Section: Menu ─────────────────────────────────────
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(White)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = "MENU",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GrayText,
-                    letterSpacing = 1.sp,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 10.dp)
-                )
-
-                // Kelola Menu — prominent button
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = YellowPrimary),
-                    elevation = CardDefaults.cardElevation(0.dp),
+                    icon = Icons.Default.MenuBook,
+                    label = "Kelola Menu",
                     onClick = { navController.navigate("seller_menu") }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Default.MenuBook, null,
-                                tint = Black,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column {
-                                Text(
-                                    "Kelola Menu",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = Black
-                                )
-                                Text(
-                                    "Tambah, edit, atau hapus menu",
-                                    fontSize = 12.sp,
-                                    color = Black.copy(alpha = 0.55f)
-                                )
-                            }
-                        }
-                        Icon(
-                            Icons.Default.ChevronRight, null,
-                            tint = Black,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Status Request — secondary row
-                SellerMenuRow(
-                    icon = Icons.Default.PendingActions,
-                    label = "Status Request Menu",
-                    trailingBadge = pendingMenuRequestCount,
-                    onClick = { navController.navigate("seller_menu_requests") }
                 )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // ── Section: Lainnya ──────────────────────────────────
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(White)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Text(
-                    text = "LAINNYA",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = GrayText,
-                    letterSpacing = 1.sp,
-                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
-                )
-
-                SellerMenuRow(
+                QuickActionCard(
+                    modifier = Modifier.weight(1f),
                     icon = Icons.Default.Receipt,
                     label = "Pesanan Masuk",
-                    trailingBadge = pendingOrderCount,
+                    badge = pendingOrderCount,
                     onClick = { navController.navigate("seller_orders") }
                 )
+            }
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = 36.dp),
-                    color = GrayBg,
-                    thickness = 1.dp
+            // ── Search Bar ────────────────────────────────────────
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Cari menu...") },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = GrayText) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = White, unfocusedContainerColor = White,
+                    focusedBorderColor = YellowPrimary, unfocusedBorderColor = GrayInput
                 )
+            )
 
-                SellerMenuRow(
-                    icon = Icons.Default.History,
-                    label = "Riwayat Pesanan",
-                    onClick = { navController.navigate("seller_order_history") }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-    }
-}
-
-// ── Sub-components ──────────────────────────────────────────
-
-@Composable
-fun StatChip(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    value: String,
-    label: String
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = GrayBg),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, null, tint = YellowPrimary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(value, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Black)
-                Text(label, fontSize = 10.sp, color = GrayText)
-            }
-        }
-    }
-}
-
-@Composable
-fun SellerMenuRow(
-    icon: ImageVector,
-    label: String,
-    trailingBadge: Int = 0,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = GrayText, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(label, fontSize = 14.sp, color = Black, fontWeight = FontWeight.Medium)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (trailingBadge > 0) {
-                    Card(
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(containerColor = RedError)
-                    ) {
-                        Text(
-                            text = "$trailingBadge baru",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            fontSize = 10.sp,
-                            color = White,
-                            fontWeight = FontWeight.Bold
+            // ── Menu Grid ─────────────────────────────────────────
+            if (isLoading) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = YellowPrimary)
+                }
+            } else {
+                val filtered = menuList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    contentPadding = PaddingValues(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filtered) { item ->
+                        val isMine = item.canteenId == canteenId
+                        MenuGridCard(
+                            item = item,
+                            onClick = { navController.navigate("menu_detail/${item.id}") },
+                            actionButton = {
+                                if (isMine) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Button(
+                                            onClick = { navController.navigate("edit_menu/${item.id}") },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+                                            contentPadding = PaddingValues(0.dp)
+                                        ) {
+                                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(14.dp))
+                                        }
+                                        Button(
+                                            onClick = {
+                                                scope.launch {
+                                                    repository.deleteMenu(item.id).onSuccess { loadData() }
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = RedError),
+                                            contentPadding = PaddingValues(0.dp)
+                                        ) {
+                                            Icon(Icons.Default.Delete, null, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                }
+                            }
                         )
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
                 }
-                Icon(
-                    Icons.Default.ChevronRight, null,
-                    tint = GrayText,
-                    modifier = Modifier.size(18.dp)
-                )
             }
         }
     }
 }
 
-// ── Preview ─────────────────────────────────────────────────
-
-@Preview(showBackground = true, showSystemUi = true, name = "Seller Home Screen")
 @Composable
-fun SellerHomeScreenPreview() {
-    SellerHomeScreen(navController = rememberNavController())
+fun QuickActionCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, badge: Int = 0, onClick: () -> Unit) {
+    Card(
+        modifier = modifier.clickable { onClick() },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(1.dp)
+    ) {
+        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, null, tint = YellowPrimary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+            if (badge > 0) {
+                Box(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp).clip(CircleShape).background(RedError), contentAlignment = Alignment.Center) {
+                    Text(badge.toString(), color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 }
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun SellerHomeScreenPreview() { SellerHomeScreen(navController = rememberNavController()) }

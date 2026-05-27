@@ -163,15 +163,6 @@ fun AdminMenuScreen(navController: NavController) {
                     titleContentColor = Black
                 )
             )
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { navController.navigate("admin_add_menu") },
-                containerColor = YellowPrimary,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Default.Add, "Tambah Menu")
-            }
         }
     ) { paddingValues ->
 
