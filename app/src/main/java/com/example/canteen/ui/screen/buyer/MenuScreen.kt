@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.data.MenuItem
 import com.example.canteen.ui.component.MenuCard
 import com.example.canteen.ui.theme.GrayBg
@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 fun MenuScreen(navController: NavController) {
 
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var menuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }

@@ -17,7 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(navController: NavController) {
 
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)

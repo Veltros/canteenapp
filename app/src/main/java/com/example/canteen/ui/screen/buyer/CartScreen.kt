@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.canteen.data.CartItem
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun CartScreen(navController: NavController) {
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var cartItems by remember { mutableStateOf<List<CartItem>>(emptyList()) }

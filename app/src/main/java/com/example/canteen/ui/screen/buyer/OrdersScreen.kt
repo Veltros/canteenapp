@@ -1,6 +1,5 @@
 package com.example.canteen.ui.screen.buyer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,12 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.data.Order
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
@@ -26,10 +24,12 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun OrdersScreen(navController: NavController) {
-    val repository = remember { FirebaseRepository() }
+    val context = LocalContext.current
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }

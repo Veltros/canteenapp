@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.component.SellerBottomNavBar
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
 fun SellerProfileScreen(navController: NavController) {
 
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)

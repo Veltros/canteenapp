@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.example.canteen.ui.theme.*
 
+
 private val LightColorScheme = lightColorScheme(
     primary = YellowPrimary,
     onPrimary = Black,

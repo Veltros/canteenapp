@@ -13,7 +13,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.theme.CanteenTheme
 import kotlinx.coroutines.launch
 
@@ -48,7 +48,7 @@ class   MainActivity : ComponentActivity() {
             CanteenTheme {
 
                 val navController = rememberNavController()
-                val repository = remember { FirebaseRepository() }
+                val repository = remember { FirebaseRepository(this@MainActivity) }
                 val scope = rememberCoroutineScope()
 
                 var startDestination by remember { mutableStateOf<String?>(null) }

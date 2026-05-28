@@ -11,7 +11,6 @@
     import androidx.compose.foundation.shape.RoundedCornerShape
     import androidx.compose.foundation.verticalScroll
     import androidx.compose.material.icons.Icons
-    import androidx.compose.material.icons.automirrored.filled.ArrowBack
     import androidx.compose.material.icons.filled.*
     import androidx.compose.material3.*
     import androidx.compose.runtime.*
@@ -26,7 +25,7 @@
     import androidx.navigation.NavController
     import coil.compose.rememberAsyncImagePainter
     import com.example.canteen.data.Canteen
-    import com.example.canteen.data.FirebaseRepository
+    import com.example.canteen.data.repository.FirebaseRepository
     import com.example.canteen.ui.theme.*
     import kotlinx.coroutines.launch
 
@@ -35,7 +34,7 @@
     fun AdminAddMenuScreen(navController: NavController) {
 
         val context = LocalContext.current
-        val repository = remember { FirebaseRepository() }
+        val repository = remember { FirebaseRepository(context) }
         val scope = rememberCoroutineScope()
 
         var name by remember { mutableStateOf("") }

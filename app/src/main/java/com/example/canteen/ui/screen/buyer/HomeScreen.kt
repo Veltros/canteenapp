@@ -23,9 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.platform.LocalContext
 import coil.compose.rememberAsyncImagePainter
 
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.data.MenuItem
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
@@ -34,7 +35,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(navController: NavController) {
 
-    val repository = remember { FirebaseRepository() }
+    val context = LocalContext.current
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var userName by remember { mutableStateOf("User") }

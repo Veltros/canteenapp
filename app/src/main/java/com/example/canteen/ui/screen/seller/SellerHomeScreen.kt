@@ -1,7 +1,6 @@
 package com.example.canteen.ui.screen.seller
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.data.MenuItem
 import com.example.canteen.ui.component.SellerBottomNavBar
 import com.example.canteen.ui.screen.buyer.MenuGridCard
@@ -36,7 +35,7 @@ import kotlinx.coroutines.launch
 fun SellerHomeScreen(navController: NavController) {
 
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
@@ -107,7 +106,7 @@ fun SellerHomeScreen(navController: NavController) {
                         Text(if (canteenName.isNotEmpty()) "🏪 $canteenName" else "Seller Mode", fontSize = 12.sp, color = GrayText)
                     }
                 }
-                IconButton(onClick = { navController.navigate("profile") }) {
+                IconButton(onClick = { navController.navigate("seller_profile") }) {
                     Icon(Icons.Default.Person, null, tint = Black)
                 }
             }

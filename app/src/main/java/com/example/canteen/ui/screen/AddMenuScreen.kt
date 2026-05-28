@@ -19,8 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 
-import com.example.canteen.data.FirebaseRepository
-import com.example.canteen.data.*
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.theme.GrayBg
 import com.example.canteen.ui.theme.YellowPrimary
 import kotlinx.coroutines.launch
@@ -29,7 +28,7 @@ import kotlinx.coroutines.launch
 fun AddMenuScreen(navController: NavController) {
 
     val context = LocalContext.current
-    val repository = remember { FirebaseRepository() }
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var name by remember { mutableStateOf("") }

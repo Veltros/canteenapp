@@ -17,19 +17,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.canteen.data.FirebaseRepository
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.data.MenuRequest
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SellerMenuRequestStatusScreen(navController: NavController) {
 
-    val repository = remember { FirebaseRepository() }
+    val context = LocalContext.current
+    val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var requests by remember { mutableStateOf<List<MenuRequest>>(emptyList()) }
