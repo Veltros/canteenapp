@@ -109,4 +109,16 @@ class AuthRepository(
             Result.failure(e)
         }
     }
+
+    suspend fun updateUserName(userId: String, newName: String): Result<Unit> {
+        return try {
+            firestore.collection("users")
+                .document(userId)
+                .update("name", newName)
+                .await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 }

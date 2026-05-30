@@ -37,6 +37,7 @@ import com.example.canteen.ui.screen.seller.SellerOrderHistoryScreen
 import com.example.canteen.ui.screen.seller.SellerOrdersScreen
 import com.example.canteen.ui.screen.seller.SellerProfileScreen
 import com.example.canteen.ui.screen.seller.SellerRequestScreen
+import com.example.canteen.ui.screen.buyer.EditProfileScreen
 
 class   MainActivity : ComponentActivity() {
 
@@ -149,6 +150,8 @@ class   MainActivity : ComponentActivity() {
                             composable("seller_menu_requests") {
                                 SellerMenuRequestStatusScreen(navController)
                             }
+
+                            composable("edit_profile") { EditProfileScreen(navController) }
 
                             composable("add_menu") {
                                 AddMenuScreen(navController)

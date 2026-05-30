@@ -1,9 +1,11 @@
 package com.example.canteen.ui.screen.buyer
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -16,22 +18,27 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import androidx.compose.ui.platform.LocalContext
 import coil.compose.rememberAsyncImagePainter
-
-import com.example.canteen.data.repository.FirebaseRepository
+import com.example.canteen.data.CartItem
 import com.example.canteen.data.MenuItem
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.component.BottomNavBar
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
 
+// Kategori filter
+val categories = listOf("Semua", "Makanan", "Minuman", "Snack")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavController) {
 
@@ -45,24 +52,233 @@ fun HomeScreen(navController: NavController) {
     var menuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var cartCount by remember { mutableStateOf(0) }
+    var selectedCategory by remember { mutableStateOf("Semua") }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedItem by remember { mutableStateOf<MenuItem?>(null) }
+    var sheetQuantity by remember { mutableStateOf(1) }
+    var isAddingToCart by remember { mutableStateOf(false) }
+    var isCheckingOut by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         scope.launch {
-            val userResult = repository.getCurrentUser()
-            userResult.onSuccess { user ->
+            repository.getCurrentUser().onSuccess { user ->
                 userName = user.name
                 userInitial = user.name.firstOrNull()?.uppercase() ?: "U"
+                repository.getCartCount(user.id).onSuccess { cartCount = it }
+            }
+            repository.getAllMenu().onSuccess { menuList = it }
+            isLoading = false
+        }
+    }
 
-                repository.getCartCount(user.id).onSuccess {
-                    cartCount = it
+    // Filter logic
+    val filteredMenu = remember(menuList, searchQuery, selectedCategory) {
+        menuList.filter { item ->
+            val matchSearch = item.name.contains(searchQuery, ignoreCase = true)
+            val matchCategory = when (selectedCategory) {
+                "Semua" -> true
+                "Makanan" -> item.category.equals("makanan", ignoreCase = true) ||
+                        item.category.equals("food", ignoreCase = true)
+                "Minuman" -> item.category.equals("minuman", ignoreCase = true) ||
+                        item.category.equals("drink", ignoreCase = true)
+                "Snack" -> item.category.equals("snack", ignoreCase = true)
+                else -> true
+            }
+            matchSearch && matchCategory
+        }
+    }
+
+    // Newest menu untuk banner (ambil 1 terbaru)
+    val newestMenu = remember(menuList) { menuList.firstOrNull() }
+
+    // Bottom Sheet
+    selectedItem?.let { item ->
+        ModalBottomSheet(
+            onDismissRequest = {
+                selectedItem = null
+                sheetQuantity = 1
+            },
+            sheetState = sheetState,
+            containerColor = White,
+            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 32.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (item.imageUrl.isNotEmpty()) {
+                        Image(
+                            painter = rememberAsyncImagePainter(item.imageUrl),
+                            contentDescription = item.name,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(GrayBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Fastfood, null, tint = YellowPrimary)
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(item.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Black)
+                        Text(item.canteenName, fontSize = 12.sp, color = GrayText)
+                        Text(
+                            "Rp ${String.format("%,d", item.price).replace(',', '.')}",
+                            color = YellowPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+                HorizontalDivider(color = GrayInput)
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Jumlah", fontWeight = FontWeight.Medium, fontSize = 15.sp, color = Black)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { if (sheetQuantity > 1) sheetQuantity-- },
+                            modifier = Modifier.size(36.dp).background(GrayInput, RoundedCornerShape(8.dp))
+                        ) {
+                            Text("−", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Black)
+                        }
+                        Text(
+                            "$sheetQuantity",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            color = Black
+                        )
+                        IconButton(
+                            onClick = { sheetQuantity++ },
+                            modifier = Modifier.size(36.dp).background(YellowPrimary, RoundedCornerShape(8.dp))
+                        ) {
+                            Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Black)
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Total", fontSize = 14.sp, color = GrayText)
+                    Text(
+                        "Rp ${String.format("%,d", item.price * sheetQuantity).replace(',', '.')}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = Black
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isAddingToCart = true
+                            val userId = repository.getCurrentUserId()
+                            if (userId != null) {
+                                repository.addToCart(userId, item, sheetQuantity)
+                                    .onSuccess {
+                                        cartCount += sheetQuantity
+                                        Toast.makeText(context, "Ditambahkan ke keranjang", Toast.LENGTH_SHORT).show()
+                                        selectedItem = null
+                                        sheetQuantity = 1
+                                    }
+                                    .onFailure {
+                                        Toast.makeText(context, "Gagal menambahkan", Toast.LENGTH_SHORT).show()
+                                    }
+                            }
+                            isAddingToCart = false
+                        }
+                    },
+                    enabled = !isAddingToCart && !isCheckingOut,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GrayInput, contentColor = Black),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (isAddingToCart) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Black, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.ShoppingCart, null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Tambah ke Keranjang", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isCheckingOut = true
+                            try {
+                                repository.getCurrentUser().onSuccess { user ->
+                                    val orderItems = listOf(
+                                        CartItem(
+                                            menuId = item.id,
+                                            name = item.name,
+                                            price = item.price,
+                                            quantity = sheetQuantity,
+                                            imageUrl = item.imageUrl,
+                                            canteenId = item.canteenId,
+                                            canteenName = item.canteenName
+                                        )
+                                    )
+                                    val total = item.price * sheetQuantity
+                                    repository.createOrder(user.id, user.name, orderItems, total)
+                                        .onSuccess {
+                                            Toast.makeText(context, "Pesanan berhasil!", Toast.LENGTH_SHORT).show()
+                                            selectedItem = null
+                                            sheetQuantity = 1
+                                            navController.navigate("orders")
+                                        }
+                                        .onFailure {
+                                            Toast.makeText(context, "Gagal: ${it.message}", Toast.LENGTH_SHORT).show()
+                                        }
+                                }.onFailure {
+                                    Toast.makeText(context, "User tidak ditemukan", Toast.LENGTH_SHORT).show()
+                                }
+                            } finally {
+                                isCheckingOut = false
+                            }
+                        }
+                    },
+                    enabled = !isCheckingOut && !isAddingToCart,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (isCheckingOut) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Black, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.ShoppingBag, null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Checkout Sekarang", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
                 }
             }
-
-            repository.getAllMenu().onSuccess { menus ->
-                menuList = menus
-            }
-
-            isLoading = false
         }
     }
 
@@ -81,6 +297,7 @@ fun HomeScreen(navController: NavController) {
                 .fillMaxSize()
                 .background(GrayBg)
                 .padding(paddingValues)
+                .statusBarsPadding()
         ) {
             // ── Top Bar ───────────────────────────────────────────
             Row(
@@ -91,7 +308,6 @@ fun HomeScreen(navController: NavController) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Avatar + nama user
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -100,50 +316,24 @@ fun HomeScreen(navController: NavController) {
                             .background(YellowPrimary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = userInitial,
-                            color = Black,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
+                        Text(userInitial, color = Black, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text(
-                            text = "Halo, $userName 👋",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
-                            color = Black
-                        )
-                        Text(
-                            text = "Mau makan apa hari ini?",
-                            fontSize = 12.sp,
-                            color = GrayText
-                        )
+                        Text("Halo, $userName 👋", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Black)
+                        Text("Mau makan apa hari ini?", fontSize = 12.sp, color = GrayText)
                     }
                 }
-
-                // Ikon cart + notif
                 Row {
-                    BadgedBox(
-                        badge = {
-                            if (cartCount > 0) Badge { Text(cartCount.toString()) }
-                        }
-                    ) {
+                    BadgedBox(badge = {
+                        if (cartCount > 0) Badge { Text(cartCount.toString()) }
+                    }) {
                         IconButton(onClick = { navController.navigate("cart") }) {
-                            Icon(
-                                imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "Cart",
-                                tint = Black
-                            )
+                            Icon(Icons.Default.ShoppingCart, contentDescription = "Cart", tint = Black)
                         }
                     }
-                    IconButton(onClick = { /* Notifications */ }) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = "Notifications",
-                            tint = Black
-                        )
+                    IconButton(onClick = { }) {
+                        Icon(Icons.Default.Notifications, contentDescription = "Notifications", tint = Black)
                     }
                 }
             }
@@ -153,9 +343,7 @@ fun HomeScreen(navController: NavController) {
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Cari makanan...") },
-                leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = "Search", tint = GrayText)
-                },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = GrayText) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -169,78 +357,93 @@ fun HomeScreen(navController: NavController) {
                 )
             )
 
+            // ── Kategori Filter ───────────────────────────────────
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                items(categories.size) { index ->
+                    val cat = categories[index]
+                    val isSelected = cat == selectedCategory
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) YellowPrimary else White,
+                        shadowElevation = if (isSelected) 0.dp else 1.dp,
+                        modifier = Modifier.clickable { selectedCategory = cat }
+                    ) {
+                        Text(
+                            text = cat,
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) Black else GrayText,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
             // ── Content ───────────────────────────────────────────
             when {
                 isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = YellowPrimary)
                     }
                 }
 
                 menuList.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.NoFood,
-                                null,
-                                modifier = Modifier.size(64.dp),
-                                tint = GrayText
-                            )
+                            Icon(Icons.Default.NoFood, null, modifier = Modifier.size(64.dp), tint = GrayText)
                             Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Belum ada menu 😢",
-                                color = GrayText,
-                                fontSize = 16.sp
-                            )
+                            Text("Belum ada menu 😢", color = GrayText, fontSize = 16.sp)
                         }
                     }
                 }
 
                 else -> {
-                    val filtered = menuList.filter {
-                        it.name.contains(searchQuery, ignoreCase = true)
-                    }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
 
-                    if (filtered.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                "Tidak ditemukan \"$searchQuery\"",
-                                color = GrayText,
-                                fontSize = 14.sp
-                            )
+                        // ── Banner Card NEW MENU ──────────────────
+                        if (newestMenu != null && searchQuery.isEmpty() && selectedCategory == "Semua") {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                                NewMenuBannerCard(
+                                    item = newestMenu,
+                                    onClick = {
+                                        selectedItem = newestMenu
+                                        sheetQuantity = 1
+                                    }
+                                )
+                            }
                         }
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            contentPadding = PaddingValues(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(filtered) { item ->
+
+                        // ── Grid Menu ─────────────────────────────
+                        if (filteredMenu.isEmpty()) {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "Tidak ada menu di kategori ini",
+                                        color = GrayText,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                            }
+                        } else {
+                            items(filteredMenu) { item ->
                                 MenuGridCard(
                                     item = item,
                                     onClick = { navController.navigate("menu_detail/${item.id}") },
-                                    actionButton = {
-                                        Button(
-                                            onClick = { navController.navigate("menu_detail/${item.id}") },
-                                            colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(vertical = 6.dp)
-                                        ) {
-                                            Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Pesan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                        }
+                                    onCartClick = {
+                                        selectedItem = item
+                                        sheetQuantity = 1
                                     }
                                 )
                             }
@@ -252,11 +455,108 @@ fun HomeScreen(navController: NavController) {
     }
 }
 
+// ── Banner Card NEW MENU ──────────────────────────────────────────────────────
+@Composable
+fun NewMenuBannerCard(item: MenuItem, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(3.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Teks kiri
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = YellowPrimary
+                    ) {
+                        Text(
+                            "NEW MENU",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Black,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        item.name,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Black,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        item.canteenName,
+                        fontSize = 11.sp,
+                        color = GrayText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = YellowPrimary,
+                    modifier = Modifier.clickable { onClick() }
+                ) {
+                    Text(
+                        "Order Now",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Black,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
+            // Gambar kanan
+            Box(
+                modifier = Modifier
+                    .width(140.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp))
+            ) {
+                if (item.imageUrl.isNotEmpty()) {
+                    Image(
+                        painter = rememberAsyncImagePainter(item.imageUrl),
+                        contentDescription = item.name,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize().background(GrayBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Fastfood, null, tint = YellowPrimary, modifier = Modifier.size(48.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Menu Grid Card ────────────────────────────────────────────────────────────
 @Composable
 fun MenuGridCard(
     item: MenuItem,
-    actionButton: @Composable (() -> Unit)? = null,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onCartClick: () -> Unit
 ) {
     Card(
         modifier = Modifier
@@ -267,14 +567,13 @@ fun MenuGridCard(
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // ... (Bagian gambar tetap sama)
             if (item.imageUrl.isNotEmpty()) {
                 Image(
                     painter = rememberAsyncImagePainter(item.imageUrl),
                     contentDescription = item.name,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
+                        .height(100.dp)
                         .clip(RoundedCornerShape(12.dp)),
                     contentScale = ContentScale.Crop
                 )
@@ -282,7 +581,7 @@ fun MenuGridCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(120.dp)
+                        .height(100.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(GrayBg),
                     contentAlignment = Alignment.Center
@@ -292,58 +591,27 @@ fun MenuGridCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                item.name,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                maxLines = 1,
-                color = Black
-            )
-            Text(
-                item.canteenName,
-                fontSize = 11.sp,
-                color = GrayText,
-                maxLines = 1
-            )
+            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, color = Black)
+            Text(item.canteenName, fontSize = 11.sp, color = GrayText, maxLines = 1)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "Rp ${String.format("%,d", item.price).replace(',', '.')}",
                 color = YellowPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 13.sp
             )
-            
-            if (actionButton != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                actionButton()
+            Spacer(modifier = Modifier.height(10.dp))
+            Button(
+                onClick = onCartClick,
+                modifier = Modifier.fillMaxWidth().height(36.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Icon(Icons.Default.ShoppingCart, null, modifier = Modifier.size(14.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Pesan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
-    }
-}
-
-// ── Preview ────────────────────────────────────────────────────────────────
-
-@Preview(showBackground = true, showSystemUi = true, name = "Home Screen (Buyer)")
-@Composable
-fun HomeScreenPreview() {
-    HomeScreen(navController = rememberNavController())
-}
-
-@Preview(showBackground = true, name = "Menu Card - With Image")
-@Composable
-fun MenuGridCardPreview() {
-    Box(modifier = Modifier.padding(12.dp).width(180.dp)) {
-        MenuGridCard(
-            item = MenuItem(
-                id = "1",
-                name = "Nasi Goreng Spesial",
-                price = 15000,
-                imageUrl = "",
-                category = "Makanan",
-                canteenId = "c1",
-                canteenName = "Kantin A"
-            ),
-            onClick = {}
-        )
     }
 }

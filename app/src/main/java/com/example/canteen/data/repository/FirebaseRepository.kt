@@ -190,4 +190,8 @@ class FirebaseRepository(context: Context) {
 
     suspend fun uploadProfileImage(imageUri: Uri) =
         cloudinaryRepo.uploadImage(imageUri)
+
+    suspend fun updateUserName(userId: String, newName: String) =
+        authRepo.updateUserName(userId, newName)
 }
+

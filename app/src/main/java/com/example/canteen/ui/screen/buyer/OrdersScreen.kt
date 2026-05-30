@@ -36,7 +36,6 @@ fun OrdersScreen(navController: NavController) {
     var isLoading by remember { mutableStateOf(true) }
     var cartCount by remember { mutableStateOf(0) }
 
-    // Fungsi refresh untuk "real-time" manual / polling ringan
     fun loadData() {
         scope.launch {
             val userResult = repository.getCurrentUser()
@@ -50,11 +49,28 @@ fun OrdersScreen(navController: NavController) {
 
     LaunchedEffect(Unit) {
         loadData()
-        // Polling setiap 10 detik agar terasa real-time
-        while(true) {
+        while (true) {
             delay(10000)
             loadData()
         }
+    }
+
+    // ── Group orders by day ────────────────────────────────
+    val groupedOrders: Map<String, List<Order>> = remember(orders) {
+        val today = Calendar.getInstance()
+        val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        val sdf = SimpleDateFormat("dd MMM yyyy", Locale("id", "ID"))
+
+        orders
+            .sortedByDescending { it.createdAt }
+            .groupBy { order ->
+                val orderCal = Calendar.getInstance().apply { timeInMillis = order.createdAt }
+                when {
+                    isSameDay(orderCal, today)     -> "Hari ini"
+                    isSameDay(orderCal, yesterday) -> "Kemarin"
+                    else -> sdf.format(Date(order.createdAt))
+                }
+            }
     }
 
     Scaffold(
@@ -93,7 +109,12 @@ fun OrdersScreen(navController: NavController) {
             } else if (orders.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.ReceiptLong, null, modifier = Modifier.size(64.dp), tint = GrayInput)
+                        Icon(
+                            Icons.Default.ReceiptLong,
+                            null,
+                            modifier = Modifier.size(64.dp),
+                            tint = GrayInput
+                        )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text("Belum ada pesanan", color = GrayText)
                     }
@@ -102,10 +123,26 @@ fun OrdersScreen(navController: NavController) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(orders, key = { it.id }) { order ->
-                        BuyerOrderCard(order = order)
+                    groupedOrders.forEach { (dayLabel, dayOrders) ->
+
+                        // ── Label hari ─────────────────────────
+                        item {
+                            Text(
+                                text = dayLabel,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GrayText,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
+
+                        // ── Order cards per hari ───────────────
+                        items(dayOrders, key = { it.id }) { order ->
+                            BuyerOrderCard(order = order)
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                     }
                 }
             }
@@ -113,10 +150,16 @@ fun OrdersScreen(navController: NavController) {
     }
 }
 
+// ── Helper: cek apakah 2 Calendar di hari yang sama ───────────
+fun isSameDay(a: Calendar, b: Calendar): Boolean =
+    a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
+
 @Composable
 fun BuyerOrderCard(order: Order) {
-    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id")) }
-    
+    val dateFormat = remember { SimpleDateFormat("HH:mm", Locale("id")) }
+
     val (statusLabel, statusColor, bgColor) = when (order.status) {
         "pending" -> Triple("Menunggu Konfirmasi", Color(0xFFFFA000), Color(0xFFFFF8E1))
         "processing", "diproses" -> Triple("Sedang Diproses", Color(0xFF2196F3), Color(0xFFE3F2FD))
@@ -139,9 +182,14 @@ fun BuyerOrderCard(order: Order) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(order.canteenName, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    Text(dateFormat.format(Date(order.createdAt)), fontSize = 11.sp, color = GrayText)
+                    // Sekarang cukup tampilkan jam saja karena sudah dikelompokkan per hari
+                    Text(
+                        dateFormat.format(Date(order.createdAt)),
+                        fontSize = 11.sp,
+                        color = GrayText
+                    )
                 }
-                
+
                 Card(
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = bgColor)
@@ -163,11 +211,17 @@ fun BuyerOrderCard(order: Order) {
             // Items
             order.items.forEach { item ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text("${item.quantity}x ${item.name}", fontSize = 13.sp, color = Black)
-                    Text("Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}", fontSize = 13.sp, color = GrayText)
+                    Text(
+                        "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}",
+                        fontSize = 13.sp,
+                        color = GrayText
+                    )
                 }
             }
 

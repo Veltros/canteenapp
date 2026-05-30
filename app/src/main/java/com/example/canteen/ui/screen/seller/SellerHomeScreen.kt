@@ -1,6 +1,7 @@
 package com.example.canteen.ui.screen.seller
 
 import android.content.Context
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +18,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,10 +26,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.canteen.data.repository.FirebaseRepository
+import coil.compose.rememberAsyncImagePainter
 import com.example.canteen.data.MenuItem
+import com.example.canteen.data.repository.FirebaseRepository
 import com.example.canteen.ui.component.SellerBottomNavBar
-import com.example.canteen.ui.screen.buyer.MenuGridCard
 import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
 
@@ -47,26 +49,62 @@ fun SellerHomeScreen(navController: NavController) {
     var canteenId by remember { mutableStateOf("") }
     var canteenName by remember { mutableStateOf("") }
     var pendingOrderCount by remember { mutableStateOf(0) }
+    var showDeleteDialog by remember { mutableStateOf<MenuItem?>(null) }
 
-    fun loadData() {
-        scope.launch {
-            repository.getCurrentUser().onSuccess { user ->
-                repository.getCanteenByOwnerId(user.id).onSuccess { canteen ->
-                    if (canteen != null) {
-                        canteenId = canteen.id
-                        canteenName = canteen.name
-                        repository.getOrdersForSeller(canteen.id).onSuccess { orders ->
-                            pendingOrderCount = orders.count { it.status == "pending" }
-                        }
+    // Fix: jalankan secara berurutan, bukan paralel
+    suspend fun loadData() {
+        isLoading = true
+        repository.getCurrentUser().onSuccess { user ->
+            repository.getCanteenByOwnerId(user.id).onSuccess { canteen ->
+                if (canteen != null) {
+                    canteenId = canteen.id
+                    canteenName = canteen.name
+                    repository.getOrdersForSeller(canteen.id).onSuccess { orders ->
+                        pendingOrderCount = orders.count { it.status == "pending" }
                     }
                 }
             }
-            repository.getAllMenu().onSuccess { menuList = it }
-            isLoading = false
         }
+        // Ambil hanya menu milik kantin seller ini, bukan semua menu
+        if (canteenId.isNotEmpty()) {
+            repository.getMenuByCanteen(canteenId).onSuccess { menuList = it }
+        } else {
+            repository.getAllMenu().onSuccess { menuList = it }
+        }
+        isLoading = false
     }
 
-    LaunchedEffect(Unit) { loadData() }
+    LaunchedEffect(Unit) {
+        scope.launch { loadData() }
+    }
+
+    // Dialog konfirmasi hapus
+    showDeleteDialog?.let { itemToDelete ->
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = null },
+            title = { Text("Hapus Menu", fontWeight = FontWeight.Bold) },
+            text = { Text("Yakin ingin menghapus \"${itemToDelete.name}\"?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = null
+                        scope.launch {
+                            repository.deleteMenu(itemToDelete.id).onSuccess {
+                                loadData()
+                            }
+                        }
+                    }
+                ) {
+                    Text("Hapus", color = RedError, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = null }) {
+                    Text("Batal")
+                }
+            }
+        )
+    }
 
     Scaffold(
         bottomBar = {
@@ -84,7 +122,7 @@ fun SellerHomeScreen(navController: NavController) {
                 .background(GrayBg)
                 .padding(paddingValues)
         ) {
-            // ── Top Bar (Buyer Style) ───────────────────────────
+            // ── Top Bar ───────────────────────────────────────────
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,15 +133,26 @@ fun SellerHomeScreen(navController: NavController) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier.size(40.dp).clip(CircleShape).background(YellowPrimary),
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(YellowPrimary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(sellerName.firstOrNull()?.uppercase() ?: "S", fontWeight = FontWeight.Bold, color = Black)
+                        Text(
+                            sellerName.firstOrNull()?.uppercase() ?: "S",
+                            fontWeight = FontWeight.Bold,
+                            color = Black
+                        )
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text("Halo, $sellerName 👋", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(if (canteenName.isNotEmpty()) "🏪 $canteenName" else "Seller Mode", fontSize = 12.sp, color = GrayText)
+                        Text(
+                            if (canteenName.isNotEmpty()) "🏪 $canteenName" else "Seller Mode",
+                            fontSize = 12.sp,
+                            color = GrayText
+                        )
                     }
                 }
                 IconButton(onClick = { navController.navigate("seller_profile") }) {
@@ -111,9 +160,11 @@ fun SellerHomeScreen(navController: NavController) {
                 }
             }
 
-            // ── Seller Quick Actions ──────────────────────────────
+            // ── Quick Actions ─────────────────────────────────────
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 QuickActionCard(
@@ -137,62 +188,68 @@ fun SellerHomeScreen(navController: NavController) {
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Cari menu...") },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = GrayText) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = White, unfocusedContainerColor = White,
-                    focusedBorderColor = YellowPrimary, unfocusedBorderColor = GrayInput
+                    focusedContainerColor = White,
+                    unfocusedContainerColor = White,
+                    focusedBorderColor = YellowPrimary,
+                    unfocusedBorderColor = GrayInput
                 )
             )
 
             // ── Menu Grid ─────────────────────────────────────────
-            if (isLoading) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = YellowPrimary)
+            when {
+                isLoading -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = YellowPrimary)
+                    }
                 }
-            } else {
-                val filtered = menuList.filter { it.name.contains(searchQuery, ignoreCase = true) }
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(filtered) { item ->
-                        val isMine = item.canteenId == canteenId
-                        MenuGridCard(
-                            item = item,
-                            onClick = { navController.navigate("menu_detail/${item.id}") },
-                            actionButton = {
-                                if (isMine) {
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Button(
-                                            onClick = { navController.navigate("edit_menu/${item.id}") },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
-                                            contentPadding = PaddingValues(0.dp)
-                                        ) {
-                                            Icon(Icons.Default.Edit, null, modifier = Modifier.size(14.dp))
-                                        }
-                                        Button(
-                                            onClick = {
-                                                scope.launch {
-                                                    repository.deleteMenu(item.id).onSuccess { loadData() }
-                                                }
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                            shape = RoundedCornerShape(8.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = RedError),
-                                            contentPadding = PaddingValues(0.dp)
-                                        ) {
-                                            Icon(Icons.Default.Delete, null, modifier = Modifier.size(14.dp))
-                                        }
-                                    }
-                                }
+
+                menuList.isEmpty() -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.Default.NoFood, null,
+                                modifier = Modifier.size(64.dp),
+                                tint = GrayText
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text("Belum ada menu", color = GrayText, fontSize = 16.sp)
+                        }
+                    }
+                }
+
+                else -> {
+                    val filtered = menuList.filter {
+                        it.name.contains(searchQuery, ignoreCase = true)
+                    }
+
+                    if (filtered.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Tidak ditemukan \"$searchQuery\"", color = GrayText, fontSize = 14.sp)
+                        }
+                    } else {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            contentPadding = PaddingValues(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(filtered) { item ->
+                                val isMine = item.canteenId == canteenId
+                                SellerMenuCard(
+                                    item = item,
+                                    isMine = isMine,
+                                    onClick = { navController.navigate("menu_detail/${item.id}") },
+                                    onEdit = { navController.navigate("edit_menu/${item.id}") },
+                                    onDelete = { showDeleteDialog = item }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -200,8 +257,106 @@ fun SellerHomeScreen(navController: NavController) {
     }
 }
 
+// ── Seller Menu Card (terpisah dari MenuGridCard buyer) ───────────────────────
 @Composable
-fun QuickActionCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, badge: Int = 0, onClick: () -> Unit) {
+fun SellerMenuCard(
+    item: MenuItem,
+    isMine: Boolean,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = White),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            // Gambar
+            if (item.imageUrl.isNotEmpty()) {
+                Image(
+                    painter = rememberAsyncImagePainter(item.imageUrl),
+                    contentDescription = item.name,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(GrayBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Fastfood, null, tint = YellowPrimary, modifier = Modifier.size(32.dp))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, color = Black)
+            Text(item.canteenName, fontSize = 11.sp, color = GrayText, maxLines = 1)
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                "Rp ${String.format("%,d", item.price).replace(',', '.')}",
+                color = YellowPrimary,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+
+            // Tombol edit & hapus hanya untuk menu milik seller ini
+            if (isMine) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(
+                        onClick = onEdit,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Icon(Icons.Default.Edit, null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Edit", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = onDelete,
+                        modifier = Modifier.weight(1f).height(34.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RedError),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Icon(Icons.Default.Delete, null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Hapus", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ── Quick Action Card ─────────────────────────────────────────────────────────
+@Composable
+fun QuickActionCard(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    badge: Int = 0,
+    onClick: () -> Unit
+) {
     Card(
         modifier = modifier.clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
@@ -215,7 +370,15 @@ fun QuickActionCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vecto
                 Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
             if (badge > 0) {
-                Box(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(18.dp).clip(CircleShape).background(RedError), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 4.dp, y = (-4).dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(RedError),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(badge.toString(), color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
@@ -225,4 +388,6 @@ fun QuickActionCard(modifier: Modifier, icon: androidx.compose.ui.graphics.vecto
 
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun SellerHomeScreenPreview() { SellerHomeScreen(navController = rememberNavController()) }
+fun SellerHomeScreenPreview() {
+    SellerHomeScreen(navController = rememberNavController())
+}

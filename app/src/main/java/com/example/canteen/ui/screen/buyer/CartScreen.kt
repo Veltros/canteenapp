@@ -164,22 +164,30 @@ fun CartScreen(navController: NavController) {
                             onClick = {
                                 scope.launch {
                                     isCheckingOut = true
-                                    val userResult = repository.getCurrentUser()
-                                    userResult.onSuccess { user ->
-                                        repository.createOrder(user.id, user.name, cartItems, totalPrice)
-                                            .onSuccess {
-                                                Toast.makeText(context, "Pesanan berhasil dibuat!", Toast.LENGTH_SHORT).show()
-                                                cartItems = emptyList()
-                                                cartCount = 0
-                                                navController.navigate("orders") {
-                                                    popUpTo("cart") { inclusive = true }
+                                    try {
+                                        val userResult = repository.getCurrentUser()
+                                        userResult.onSuccess { user ->
+                                            repository.createOrder(user.id, user.name, cartItems, totalPrice)
+                                                .onSuccess {
+                                                    // Clear cart di Firestore juga!
+                                                    repository.clearCart(user.id)
+
+                                                    cartItems = emptyList()
+                                                    cartCount = 0
+                                                    Toast.makeText(context, "Pesanan berhasil dibuat!", Toast.LENGTH_SHORT).show()
+                                                    navController.navigate("orders") {
+                                                        popUpTo("cart") { inclusive = true }
+                                                    }
                                                 }
-                                            }
-                                            .onFailure {
-                                                Toast.makeText(context, "Gagal: ${it.message}", Toast.LENGTH_SHORT).show()
-                                            }
+                                                .onFailure {
+                                                    Toast.makeText(context, "Gagal: ${it.message}", Toast.LENGTH_SHORT).show()
+                                                }
+                                        }.onFailure {
+                                            Toast.makeText(context, "User tidak ditemukan", Toast.LENGTH_SHORT).show()
+                                        }
+                                    } finally {
+                                        isCheckingOut = false  // ✅ selalu reset, apapun hasilnya
                                     }
-                                    isCheckingOut = false
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
