@@ -35,7 +35,7 @@ class MenuRequestRepository(
                 "createdAt" to Timestamp.Companion.now()
             )
 
-            val docRef = firestore.collection("menu_requests")
+            val docRef = firestore.collection("menu_request")
                 .add(requestData)
                 .await()
 
@@ -72,7 +72,7 @@ class MenuRequestRepository(
                 "createdAt" to Timestamp.Companion.now()
             )
 
-            val docRef = firestore.collection("menu_requests")
+            val docRef = firestore.collection("menu_request")
                 .add(requestData)
                 .await()
 
@@ -103,7 +103,7 @@ class MenuRequestRepository(
                 "createdAt" to Timestamp.Companion.now()
             )
 
-            val docRef = firestore.collection("menu_requests")
+            val docRef = firestore.collection("menu_request")
                 .add(requestData)
                 .await()
 
@@ -115,7 +115,7 @@ class MenuRequestRepository(
 
     suspend fun getPendingMenuRequests(): Result<List<MenuRequest>> {
         return try {
-            val snapshot = firestore.collection("menu_requests")
+            val snapshot = firestore.collection("menu_request")
                 .whereEqualTo("status", "pending")
                 .get()
                 .await()
@@ -146,7 +146,7 @@ class MenuRequestRepository(
 
     suspend fun getMenuRequestsBySeller(sellerId: String): Result<List<MenuRequest>> {
         return try {
-            val snapshot = firestore.collection("menu_requests")
+            val snapshot = firestore.collection("menu_request")
                 .whereEqualTo("sellerId", sellerId)
                 .orderBy("createdAt", Query.Direction.DESCENDING)
                 .get()
@@ -180,7 +180,7 @@ class MenuRequestRepository(
         return try {
             val newStatus = if (approved) "approved" else "rejected"
 
-            firestore.collection("menu_requests")
+            firestore.collection("menu_request")
                 .document(request.id)
                 .update("status", newStatus)
                 .await()

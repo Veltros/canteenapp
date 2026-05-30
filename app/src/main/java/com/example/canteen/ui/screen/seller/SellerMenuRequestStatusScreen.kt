@@ -36,15 +36,19 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
 
     var requests by remember { mutableStateOf<List<MenuRequest>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         scope.launch {
             isLoading = true
-            repository.getCurrentUser().onSuccess { user ->
-                repository.getMenuRequestsBySeller(user.id).onSuccess {
-                    requests = it
+            errorMessage = null
+            repository.getCurrentUser()
+                .onSuccess { user ->
+                    repository.getMenuRequestsBySeller(user.id)
+                        .onSuccess { requests = it }
+                        .onFailure { errorMessage = "Gagal memuat request: ${it.message}" }
                 }
-            }
+                .onFailure { errorMessage = "Gagal memuat profil user: ${it.message}" }
             isLoading = false
         }
     }
@@ -76,6 +80,25 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(color = YellowPrimary)
+                }
+            }
+
+            errorMessage != null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                        Icon(Icons.Default.ErrorOutline, null, modifier = Modifier.size(64.dp), tint = RedError)
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(errorMessage!!, color = GrayText, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(onClick = { /* Refresh logic bisa dipanggil di sini */ }) {
+                            Text("Coba Lagi")
+                        }
+                    }
                 }
             }
 

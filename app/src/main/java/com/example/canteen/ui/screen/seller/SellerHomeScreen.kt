@@ -51,7 +51,6 @@ fun SellerHomeScreen(navController: NavController) {
     var pendingOrderCount by remember { mutableStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf<MenuItem?>(null) }
 
-    // Fix: jalankan secara berurutan, bukan paralel
     suspend fun loadData() {
         isLoading = true
         repository.getCurrentUser().onSuccess { user ->
@@ -65,7 +64,6 @@ fun SellerHomeScreen(navController: NavController) {
                 }
             }
         }
-        // Ambil hanya menu milik kantin seller ini, bukan semua menu
         if (canteenId.isNotEmpty()) {
             repository.getMenuByCanteen(canteenId).onSuccess { menuList = it }
         } else {
@@ -78,7 +76,6 @@ fun SellerHomeScreen(navController: NavController) {
         scope.launch { loadData() }
     }
 
-    // Dialog konfirmasi hapus
     showDeleteDialog?.let { itemToDelete ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
@@ -127,6 +124,7 @@ fun SellerHomeScreen(navController: NavController) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(White)
+                    .statusBarsPadding() // ✅ fix ruang kosong abu-abu
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -257,7 +255,7 @@ fun SellerHomeScreen(navController: NavController) {
     }
 }
 
-// ── Seller Menu Card (terpisah dari MenuGridCard buyer) ───────────────────────
+// ── Seller Menu Card ──────────────────────────────────────────────────────────
 @Composable
 fun SellerMenuCard(
     item: MenuItem,
@@ -275,7 +273,6 @@ fun SellerMenuCard(
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            // Gambar
             if (item.imageUrl.isNotEmpty()) {
                 Image(
                     painter = rememberAsyncImagePainter(item.imageUrl),
@@ -300,12 +297,9 @@ fun SellerMenuCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-
             Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, color = Black)
             Text(item.canteenName, fontSize = 11.sp, color = GrayText, maxLines = 1)
-
             Spacer(modifier = Modifier.height(4.dp))
-
             Text(
                 "Rp ${String.format("%,d", item.price).replace(',', '.')}",
                 color = YellowPrimary,
@@ -313,7 +307,6 @@ fun SellerMenuCard(
                 fontSize = 13.sp
             )
 
-            // Tombol edit & hapus hanya untuk menu milik seller ini
             if (isMine) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(

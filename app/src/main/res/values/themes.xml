@@ -8,5 +8,8 @@
     </style>
     <style name="Theme.Canteen" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowFullscreen">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>  <!-- ← tambah ini -->
+        <item name="android:windowTranslucentStatus">true</item>  <!-- ← dan ini -->
     </style>
 </resources>

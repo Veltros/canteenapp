@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -57,6 +58,7 @@ fun ProfileScreen(navController: NavController) {
     var orders      by remember { mutableStateOf<List<Order>>(emptyList()) }
     var monthlyData by remember { mutableStateOf<List<MonthlySpending>>(emptyList()) }
     var isLoading   by remember { mutableStateOf(true) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     val recentOrders = remember(orders) { orders.take(3) }
 
@@ -96,6 +98,31 @@ fun ProfileScreen(navController: NavController) {
             }
             isLoading = false
         }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            icon = { Icon(androidx.compose.material.icons.Icons.Default.Logout, null, tint = RedError) },
+            title = { Text("Logout") },
+            text = { Text("Yakin ingin keluar dari akun kamu?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        sharedPref.edit().clear().apply()
+                        repository.logout()
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedError)
+                ) { Text("Logout") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) { Text("Batal") }
+            }
+        )
     }
 
     Scaffold(
@@ -166,13 +193,7 @@ fun ProfileScreen(navController: NavController) {
                             }
 
                             OutlinedButton(
-                                onClick = {
-                                    sharedPref.edit().clear().apply()
-                                    repository.logout()
-                                    navController.navigate("login") {
-                                        popUpTo("profile") { inclusive = true }
-                                    }
-                                },
+                                onClick = { showLogoutDialog = true },
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = White),
                                 border = ButtonDefaults.outlinedButtonBorder.copy(
                                     brush = SolidColor(White)
