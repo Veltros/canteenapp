@@ -1,6 +1,7 @@
 package com.example.canteen.ui.screen.admin
 
 import android.widget.Toast
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +27,13 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminMenuScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
@@ -67,9 +75,7 @@ fun AdminMenuScreen(navController: NavController) {
     showDeleteDialog?.let { item ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
-            icon = {
-                Icon(Icons.Default.Warning, null, tint = RedError)
-            },
+            icon = { Icon(Icons.Default.Warning, null, tint = RedError) },
             title = { Text("Hapus Menu?") },
             text = { Text("Yakin ingin menghapus \"${item.name}\"?") },
             confirmButton = {
@@ -86,14 +92,10 @@ fun AdminMenuScreen(navController: NavController) {
                         showDeleteDialog = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RedError)
-                ) {
-                    Text("Hapus")
-                }
+                ) { Text("Hapus") }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showDeleteDialog = null }) { Text("Batal") }
             }
         )
     }
@@ -101,25 +103,20 @@ fun AdminMenuScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Kelola Menu", fontWeight = FontWeight.Bold) },
+                title = { Text("Kelola Menu", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "Kembali")
+                        Icon(Icons.Default.ArrowBack, "Kembali", tint = onSurfaceColor)
                     }
                 },
                 actions = {
-                    // Filter drop-down
                     Box {
                         FilterChip(
                             selected = true,
                             onClick = { expanded = true },
                             label = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Store,
-                                        null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    Icon(Icons.Default.Store, null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(selectedCanteen)
                                     Icon(Icons.Default.ArrowDropDown, null)
@@ -127,7 +124,7 @@ fun AdminMenuScreen(navController: NavController) {
                             },
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = YellowPrimary,
-                                labelColor = Black,
+                                labelColor = Color.Black,
                                 selectedContainerColor = YellowPrimary
                             ),
                             modifier = Modifier.padding(end = 8.dp)
@@ -159,17 +156,16 @@ fun AdminMenuScreen(navController: NavController) {
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
+                    containerColor = surfaceColor
                 )
             )
-        }
+        },
+        containerColor = bgColor
     ) { paddingValues ->
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
                 .padding(paddingValues)
         ) {
             if (isLoading) {
@@ -183,23 +179,22 @@ fun AdminMenuScreen(navController: NavController) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        Icons.Default.Restaurant,
-                        null,
+                        Icons.Default.Restaurant, null,
                         modifier = Modifier.size(64.dp),
-                        tint = GrayText
+                        tint = outlineVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         "Belum ada menu 😢",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
-                        color = GrayText
+                        color = onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        "Tekan tombol + untuk menambah menu",
+                        "Menu akan muncul setelah ditambahkan oleh seller",
                         fontSize = 14.sp,
-                        color = GrayText
+                        color = onSurfaceVariant
                     )
                 }
             } else {
@@ -207,12 +202,13 @@ fun AdminMenuScreen(navController: NavController) {
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Info jumlah menu
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = YellowPrimary.copy(alpha = 0.1f))
+                            colors = CardDefaults.cardColors(
+                                containerColor = YellowPrimary.copy(alpha = 0.1f)
+                            )
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -224,7 +220,7 @@ fun AdminMenuScreen(navController: NavController) {
                                     "${filteredMenu.size} menu ditampilkan",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Black
+                                    color = onSurfaceColor
                                 )
                             }
                         }

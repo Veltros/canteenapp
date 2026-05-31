@@ -14,7 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -29,6 +29,13 @@ import kotlinx.coroutines.tasks.await
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminSellerRequestsScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
@@ -48,13 +55,9 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                     .whereEqualTo("status", "pending")
                     .get()
                     .await()
-
-                val pendingRequests = snapshot.documents.map { doc ->
-                    val data = doc.data ?: mapOf()
-                    data + ("id" to doc.id)
+                requests = snapshot.documents.map { doc ->
+                    (doc.data ?: mapOf()) + ("id" to doc.id)
                 }
-
-                requests = pendingRequests
             } catch (e: Exception) {
                 Toast.makeText(context, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
             }
@@ -62,21 +65,15 @@ fun AdminSellerRequestsScreen(navController: NavController) {
         }
     }
 
-    LaunchedEffect(Unit) {
-        loadRequests()
-    }
+    LaunchedEffect(Unit) { loadRequests() }
 
     // Dialog Approve
     showApproveDialog?.let { request ->
         AlertDialog(
             onDismissRequest = { showApproveDialog = null },
-            icon = {
-                Icon(Icons.Default.CheckCircle, null, tint = GreenSuccess, modifier = Modifier.size(48.dp))
-            },
+            icon = { Icon(Icons.Default.CheckCircle, null, tint = GreenSuccess, modifier = Modifier.size(48.dp)) },
             title = { Text("Setujui Request?") },
-            text = {
-                Text("User akan menjadi seller dan kantin \"${request["canteenName"]}\" akan dibuat.")
-            },
+            text = { Text("User akan menjadi seller dan kantin \"${request["canteenName"]}\" akan dibuat.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -86,11 +83,9 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                                 val userId = request["userId"].toString()
                                 val canteenName = request["canteenName"].toString()
                                 val userName = request["userName"].toString()
-
                                 repository.updateSellerRequestStatus(requestId, "approved")
                                 repository.updateUserRole(userId, "seller")
                                 repository.createCanteen(canteenName, userId, userName)
-
                                 Toast.makeText(context, "Request disetujui! 🎉", Toast.LENGTH_SHORT).show()
                                 showApproveDialog = null
                                 loadRequests()
@@ -100,14 +95,10 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = GreenSuccess)
-                ) {
-                    Text("Setujui")
-                }
+                ) { Text("Setujui") }
             },
             dismissButton = {
-                TextButton(onClick = { showApproveDialog = null }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showApproveDialog = null }) { Text("Batal") }
             }
         )
     }
@@ -116,13 +107,9 @@ fun AdminSellerRequestsScreen(navController: NavController) {
     showRejectDialog?.let { request ->
         AlertDialog(
             onDismissRequest = { showRejectDialog = null },
-            icon = {
-                Icon(Icons.Default.Cancel, null, tint = RedError, modifier = Modifier.size(48.dp))
-            },
+            icon = { Icon(Icons.Default.Cancel, null, tint = RedError, modifier = Modifier.size(48.dp)) },
             title = { Text("Tolak Request?") },
-            text = {
-                Text("Request dari \"${request["userName"]}\" akan ditolak.")
-            },
+            text = { Text("Request dari \"${request["userName"]}\" akan ditolak.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -139,14 +126,10 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = RedError)
-                ) {
-                    Text("Tolak")
-                }
+                ) { Text("Tolak") }
             },
             dismissButton = {
-                TextButton(onClick = { showRejectDialog = null }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showRejectDialog = null }) { Text("Batal") }
             }
         )
     }
@@ -154,69 +137,49 @@ fun AdminSellerRequestsScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Seller Requests", fontWeight = FontWeight.Bold) },
+                title = { Text("Seller Requests", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, "Kembali")
+                        Icon(Icons.Default.ArrowBack, "Kembali", tint = onSurfaceColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
             )
-        }
+        },
+        bottomBar = {
+            AdminBottomNavBar(navController = navController, currentRoute = "admin_seller_requests")
+        },
+        containerColor = bgColor
     ) { paddingValues ->
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
                 .padding(paddingValues)
         ) {
             if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = YellowPrimary
-                )
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = YellowPrimary)
             } else if (requests.isEmpty()) {
                 Column(
                     modifier = Modifier.align(Alignment.Center),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        Icons.Default.Inbox,
-                        null,
-                        modifier = Modifier.size(64.dp),
-                        tint = GrayText
-                    )
+                    Icon(Icons.Default.Inbox, null, modifier = Modifier.size(64.dp), tint = outlineVariant)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        "Tidak ada request masuk 😴",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = GrayText
-                    )
+                    Text("Tidak ada request masuk 😴", fontSize = 18.sp, fontWeight = FontWeight.Medium, color = onSurfaceVariant)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        "Seller request akan muncul di sini",
-                        fontSize = 14.sp,
-                        color = GrayText
-                    )
+                    Text("Seller request akan muncul di sini", fontSize = 14.sp, color = onSurfaceVariant)
                 }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Info jumlah request
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = YellowPrimary.copy(alpha = 0.1f)
-                            )
+                            colors = CardDefaults.cardColors(containerColor = YellowPrimary.copy(alpha = 0.1f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -227,7 +190,8 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                                 Text(
                                     "${requests.size} request pending",
                                     fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    color = onSurfaceColor
                                 )
                             }
                         }
@@ -237,56 +201,40 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = White),
+                            colors = CardDefaults.cardColors(containerColor = surfaceColor),
                             elevation = CardDefaults.cardElevation(2.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
-
-                                // Header: avatar + nama
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CircleShape)
-                                            .background(YellowPrimary),
+                                        modifier = Modifier.size(40.dp).clip(CircleShape).background(YellowPrimary),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
-                                            text = (request["userName"].toString().firstOrNull()?.uppercase() ?: "?"),
+                                            request["userName"].toString().firstOrNull()?.uppercase() ?: "?",
                                             fontWeight = FontWeight.Bold,
-                                            color = Black
+                                            color = Color(0xFF000000)
                                         )
                                     }
                                     Spacer(modifier = Modifier.width(12.dp))
                                     Column {
                                         Text(
-                                            text = request["userName"].toString(),
+                                            request["userName"].toString(),
                                             fontWeight = FontWeight.Bold,
-                                            fontSize = 16.sp
+                                            fontSize = 16.sp,
+                                            color = onSurfaceColor
                                         )
-                                        Text(
-                                            text = "Ingin jadi seller",
-                                            fontSize = 12.sp,
-                                            color = GrayText
-                                        )
+                                        Text("Ingin jadi seller", fontSize = 12.sp, color = onSurfaceVariant)
                                     }
                                 }
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Info kantin
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        Icons.Default.Store,
-                                        null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = YellowPrimary
-                                    )
+                                    Icon(Icons.Default.Store, null, modifier = Modifier.size(18.dp), tint = YellowPrimary)
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "Kantin: ${request["canteenName"]}",
+                                        "Kantin: ${request["canteenName"]}",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = YellowPrimary
@@ -295,36 +243,27 @@ fun AdminSellerRequestsScreen(navController: NavController) {
 
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // Deskripsi
                                 Card(
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(8.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = GrayBg
-                                    )
+                                    colors = CardDefaults.cardColors(containerColor = bgColor)
                                 ) {
                                     Text(
-                                        text = request["description"].toString(),
+                                        request["description"].toString(),
                                         fontSize = 13.sp,
-                                        color = GrayText,
+                                        color = onSurfaceVariant,
                                         modifier = Modifier.padding(12.dp)
                                     )
                                 }
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
-                                // Tombol aksi
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                     OutlinedButton(
                                         onClick = { showRejectDialog = request },
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = RedError
-                                        ),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RedError),
                                         border = ButtonDefaults.outlinedButtonBorder.copy(
-                                            brush = SolidColor(RedError)
+                                            brush = androidx.compose.ui.graphics.SolidColor(RedError)
                                         ),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
@@ -332,14 +271,10 @@ fun AdminSellerRequestsScreen(navController: NavController) {
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Tolak")
                                     }
-
                                     Spacer(modifier = Modifier.width(12.dp))
-
                                     Button(
                                         onClick = { showApproveDialog = request },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = GreenSuccess
-                                        ),
+                                        colors = ButtonDefaults.buttonColors(containerColor = GreenSuccess),
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Icon(Icons.Default.Check, null, modifier = Modifier.size(18.dp))

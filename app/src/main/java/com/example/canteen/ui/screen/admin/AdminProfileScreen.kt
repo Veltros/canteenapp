@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +28,12 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminProfileScreen(navController: NavController) {
+
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
@@ -73,16 +80,14 @@ fun AdminProfileScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Profil Admin", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, null)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = White, titleContentColor = Black)
+                title = { Text("Profil Admin", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
             )
         },
-        containerColor = GrayBg
+        bottomBar = {
+            AdminBottomNavBar(navController = navController, currentRoute = "admin_profile")
+        },
+        containerColor = bgColor
     ) { padding ->
 
         Column(
@@ -92,11 +97,10 @@ fun AdminProfileScreen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
         ) {
 
-            // ── Header ────────────────────────────────────────────
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(White)
+                    .background(surfaceColor)
                     .padding(vertical = 32.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -112,13 +116,13 @@ fun AdminProfileScreen(navController: NavController) {
                             text = adminName.firstOrNull()?.uppercase() ?: "A",
                             fontSize = 38.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Black
+                            color = Color(0xFF000000)
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text(adminName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Black)
+                    Text(adminName, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(adminEmail, fontSize = 13.sp, color = GrayText)
+                    Text(adminEmail, fontSize = 13.sp, color = onSurfaceVariant)
                     Spacer(modifier = Modifier.height(8.dp))
                     Card(
                         shape = RoundedCornerShape(20.dp),
@@ -127,7 +131,9 @@ fun AdminProfileScreen(navController: NavController) {
                         Text(
                             "👑 Administrator",
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Black
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF000000)
                         )
                     }
                 }
@@ -135,38 +141,36 @@ fun AdminProfileScreen(navController: NavController) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ── Info Akun ─────────────────────────────────────────
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(White)
+                    .background(surfaceColor)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
                     "SISTEM",
                     fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    color = GrayText, letterSpacing = 1.sp,
+                    color = onSurfaceVariant, letterSpacing = 1.sp,
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                 )
                 AdminInfoRow(icon = Icons.Default.PersonAdd, label = "Pending Seller", value = "$pendingSellerCount request")
-                HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = GrayBg)
+                HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = outlineVariant)
                 AdminInfoRow(icon = Icons.Default.Restaurant, label = "Pending Menu", value = "$pendingMenuCount request")
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ── Navigasi Admin ────────────────────────────────────
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(White)
+                    .background(surfaceColor)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
                     "MANAJEMEN",
                     fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    color = GrayText, letterSpacing = 1.sp,
+                    color = onSurfaceVariant, letterSpacing = 1.sp,
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                 )
                 AdminNavRow(
@@ -174,28 +178,21 @@ fun AdminProfileScreen(navController: NavController) {
                     label = "Seller Requests",
                     onClick = { navController.navigate("admin_seller_requests") }
                 )
-                HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = GrayBg)
+                HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = outlineVariant)
                 AdminNavRow(
                     icon = Icons.Default.Restaurant,
                     label = "Menu Requests",
                     onClick = { navController.navigate("admin_menu_requests") }
-                )
-                HorizontalDivider(modifier = Modifier.padding(start = 36.dp), color = GrayBg)
-                AdminNavRow(
-                    icon = Icons.Default.MenuBook,
-                    label = "Monitoring Semua Menu",
-                    onClick = { navController.navigate("admin_menu") }
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ── Logout ────────────────────────────────────────────
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(White)
+                    .background(surfaceColor)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 TextButton(
@@ -221,21 +218,27 @@ fun AdminProfileScreen(navController: NavController) {
 
 @Composable
 fun AdminInfoRow(icon: ImageVector, label: String, value: String) {
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = GrayText, modifier = Modifier.size(20.dp))
+        Icon(icon, null, tint = onSurfaceVariant, modifier = Modifier.size(20.dp))
         Spacer(modifier = Modifier.width(12.dp))
         Column {
-            Text(label, fontSize = 11.sp, color = GrayText)
-            Text(value, fontSize = 14.sp, color = Black, fontWeight = FontWeight.Medium)
+            Text(label, fontSize = 11.sp, color = onSurfaceVariant)
+            Text(value, fontSize = 14.sp, color = onSurfaceColor, fontWeight = FontWeight.Medium)
         }
     }
 }
 
 @Composable
 fun AdminNavRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     TextButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -247,11 +250,11 @@ fun AdminNavRow(icon: ImageVector, label: String, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = GrayText, modifier = Modifier.size(20.dp))
+                Icon(icon, null, tint = onSurfaceVariant, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(label, fontSize = 14.sp, color = Black, fontWeight = FontWeight.Medium)
+                Text(label, fontSize = 14.sp, color = onSurfaceColor, fontWeight = FontWeight.Medium)
             }
-            Icon(Icons.Default.ChevronRight, null, tint = GrayText, modifier = Modifier.size(18.dp))
+            Icon(Icons.Default.ChevronRight, null, tint = onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }
 }

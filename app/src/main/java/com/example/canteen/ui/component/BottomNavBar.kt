@@ -14,7 +14,7 @@ fun BottomNavBar(
     cartCount: Int = 0
 ) {
     NavigationBar(
-        containerColor = androidx.compose.ui.graphics.Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 8.dp
     ) {
         NavigationBarItem(
@@ -24,65 +24,65 @@ fun BottomNavBar(
                     popUpTo("home") { inclusive = true }
                 }
             },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Home,
-                    contentDescription = "Home"
-                )
-            },
-            label = { Text("Home") }
+            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+            label = { Text("Home") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         )
 
         NavigationBarItem(
             selected = currentRoute == "cart",
-            onClick = {
-                navController.navigate("cart")
-            },
+            onClick = { navController.navigate("cart") },
             icon = {
                 BadgedBox(
                     badge = {
-                        if (cartCount > 0) {
-                            Badge {
-                                Text(cartCount.toString())
-                            }
-                        }
+                        if (cartCount > 0) Badge { Text(cartCount.toString()) }
                     }
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.ShoppingCart,
-                        contentDescription = "Cart"
-                    )
+                    Icon(Icons.Default.ShoppingCart, contentDescription = "Cart")
                 }
             },
-            label = { Text("Cart") }
+            label = { Text("Cart") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         )
 
         NavigationBarItem(
             selected = currentRoute == "orders",
-            onClick = {
-                navController.navigate("orders")
-            },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.List,
-                    contentDescription = "Orders"
-                )
-            },
-            label = { Text("Orders") }
+            onClick = { navController.navigate("orders") },
+            icon = { Icon(Icons.Default.List, contentDescription = "Orders") },
+            label = { Text("Orders") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         )
 
         NavigationBarItem(
             selected = currentRoute == "profile",
-            onClick = {
-                navController.navigate("profile")
-            },
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = "Profile"
-                )
-            },
-            label = { Text("Profile") }
+            onClick = { navController.navigate("profile") },
+            icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+            label = { Text("Profile") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.primary,
+                selectedTextColor = MaterialTheme.colorScheme.primary,
+                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
         )
     }
 }

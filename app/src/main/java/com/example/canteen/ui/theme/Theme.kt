@@ -17,10 +17,11 @@ private val DarkColorScheme = darkColorScheme(
     onPrimary = Black,
     secondary = YellowLight,
     onSecondary = Black,
-    background = Color(0xFF121212),
+    background = DarkBg,
     onBackground = White,
-    surface = Color(0xFF1E1E1E),
+    surface = DarkSurface,
     onSurface = White,
+    onSurfaceVariant = DarkSubtitle,
     error = RedError,
     onError = White
 )

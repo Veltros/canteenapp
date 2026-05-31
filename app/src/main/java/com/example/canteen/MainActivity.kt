@@ -1,5 +1,6 @@
 package com.example.canteen
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,25 +20,9 @@ import kotlinx.coroutines.launch
 
 // SCREEN
 import com.example.canteen.ui.screen.*
-import com.example.canteen.ui.screen.admin.AdminAddMenuScreen
-import com.example.canteen.ui.screen.admin.AdminHomeScreen
-import com.example.canteen.ui.screen.admin.AdminMenuRequestScreen
-import com.example.canteen.ui.screen.admin.AdminMenuScreen
-import com.example.canteen.ui.screen.admin.AdminProfileScreen
-import com.example.canteen.ui.screen.admin.AdminSellerRequestsScreen
-import com.example.canteen.ui.screen.buyer.CartScreen
-import com.example.canteen.ui.screen.buyer.HomeScreen
-import com.example.canteen.ui.screen.buyer.MenuDetailScreen
-import com.example.canteen.ui.screen.buyer.OrdersScreen
-import com.example.canteen.ui.screen.buyer.ProfileScreen
-import com.example.canteen.ui.screen.seller.SellerHomeScreen
-import com.example.canteen.ui.screen.seller.SellerMenuRequestStatusScreen
-import com.example.canteen.ui.screen.seller.SellerMenuScreen
-import com.example.canteen.ui.screen.seller.SellerOrderHistoryScreen
-import com.example.canteen.ui.screen.seller.SellerOrdersScreen
-import com.example.canteen.ui.screen.seller.SellerProfileScreen
-import com.example.canteen.ui.screen.seller.SellerRequestScreen
-import com.example.canteen.ui.screen.buyer.EditProfileScreen
+import com.example.canteen.ui.screen.admin.*
+import com.example.canteen.ui.screen.buyer.*
+import com.example.canteen.ui.screen.seller.*
 
 class MainActivity : ComponentActivity() {
 
@@ -67,6 +52,16 @@ class MainActivity : ComponentActivity() {
                             if (repository.isUserLoggedIn()) {
                                 val result = repository.getCurrentUser()
                                 result.onSuccess { user ->
+                                    // 🔥 Update SharedPreferences dengan data terbaru dari Firestore
+                                    val sharedPref = getSharedPreferences("user_session", Context.MODE_PRIVATE)
+                                    sharedPref.edit().apply {
+                                        putString("email", user.email)
+                                        putString("name", user.name)
+                                        putString("role", user.role)
+                                        putString("profile_image", user.profileImage)  // 🔥 Foto profil
+                                        apply()
+                                    }
+
                                     startDestination = when (user.role) {
                                         "admin" -> "admin_home"
                                         "seller" -> "seller_home"
@@ -91,120 +86,50 @@ class MainActivity : ComponentActivity() {
                                 navController = navController,
                                 startDestination = startDestination!!
                             ) {
-
                                 // 🔐 AUTH
-                                composable("login") {
-                                    LoginScreen(navController)
-                                }
-
-                                composable("register") {
-                                    RegisterScreen(navController)
-                                }
+                                composable("login") { LoginScreen(navController) }
+                                composable("register") { RegisterScreen(navController) }
 
                                 // 🛒 BUYER SCREENS
-                                composable("home") {
-                                    HomeScreen(navController)
-                                }
-
+                                composable("home") { HomeScreen(navController) }
                                 composable(
                                     route = "menu_detail/{menuId}",
-                                    arguments = listOf(
-                                        navArgument("menuId") {
-                                            type = NavType.StringType
-                                        }
-                                    )
+                                    arguments = listOf(navArgument("menuId") { type = NavType.StringType })
                                 ) { backStackEntry ->
                                     val menuId = backStackEntry.arguments?.getString("menuId") ?: ""
-                                    MenuDetailScreen(
-                                        navController = navController,
-                                        menuId = menuId
-                                    )
+                                    MenuDetailScreen(navController = navController, menuId = menuId)
                                 }
-
-                                composable("cart") {
-                                    CartScreen(navController)
-                                }
-
-                                composable("orders") {
-                                    OrdersScreen(navController)
-                                }
-
-                                composable("profile") {
-                                    ProfileScreen(navController)
-                                }
-
-                                // 🏪 SELLER SCREENS
-                                composable("seller_home") {
-                                    SellerHomeScreen(navController)
-                                }
-
-                                composable("seller_orders") {
-                                    SellerOrdersScreen(navController)
-                                }
-
-                                composable("seller_order_history") {
-                                    SellerOrderHistoryScreen(navController)
-                                }
-
-                                composable("seller_profile") {
-                                    SellerProfileScreen(navController)
-                                }
-
-                                composable("seller_menu") {
-                                    SellerMenuScreen(navController)
-                                }
-
-                                composable("seller_menu_requests") {
-                                    SellerMenuRequestStatusScreen(navController)
-                                }
-
+                                composable("cart") { CartScreen(navController) }
+                                composable("orders") { OrdersScreen(navController) }
+                                composable("profile") { ProfileScreen(navController) }
                                 composable("edit_profile") { EditProfileScreen(navController) }
 
-                                composable("add_menu") {
-                                    AddMenuScreen(navController)
-                                }
-
+                                // 🏪 SELLER SCREENS
+                                composable("seller_home") { SellerHomeScreen(navController) }
+                                composable("seller_orders") { SellerOrdersScreen(navController) }
+                                composable("seller_order_history") { SellerOrderHistoryScreen(navController) }
+                                composable("seller_profile") { SellerProfileScreen(navController) }
+                                composable("seller_menu") { SellerMenuScreen(navController) }
+                                composable("seller_menu_requests") { SellerMenuRequestStatusScreen(navController) }
+                                composable("add_menu") { AddMenuScreen(navController) }
+                                composable("seller_edit_profile") { SellerEditProfileScreen(navController) }
                                 composable(
                                     route = "edit_menu/{id}",
-                                    arguments = listOf(
-                                        navArgument("id") {
-                                            type = NavType.StringType
-                                        }
-                                    )
+                                    arguments = listOf(navArgument("id") { type = NavType.StringType })
                                 ) { backStackEntry ->
                                     val id = backStackEntry.arguments?.getString("id") ?: ""
                                     EditMenuScreen(navController, id)
                                 }
 
                                 // 👑 ADMIN SCREENS
-                                composable("admin_home") {
-                                    AdminHomeScreen(navController)
-                                }
-
-                                composable("admin_menu") {
-                                    AdminMenuScreen(navController)
-                                }
-
-                                composable("admin_add_menu") {
-                                    AdminAddMenuScreen(navController)
-                                }
-
-                                composable("admin_seller_requests") {
-                                    AdminSellerRequestsScreen(navController)
-                                }
-
-                                composable("admin_menu_requests") {
-                                    AdminMenuRequestScreen(navController = navController)
-                                }
-
-                                composable("admin_profile") {
-                                    AdminProfileScreen(navController = navController)
-                                }
+                                composable("admin_home") { AdminHomeScreen(navController) }
+                                composable("admin_menu") { AdminMenuScreen(navController) }
+                                composable("admin_seller_requests") { AdminSellerRequestsScreen(navController) }
+                                composable("admin_menu_requests") { AdminMenuRequestScreen(navController) }
+                                composable("admin_profile") { AdminProfileScreen(navController) }
 
                                 // 📝 SELLER REQUEST
-                                composable("seller_request") {
-                                    SellerRequestScreen(navController)
-                                }
+                                composable("seller_request") { SellerRequestScreen(navController) }
                             }
                         }
                     }

@@ -26,6 +26,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun RegisterScreen(navController: NavController) {
 
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -39,7 +46,7 @@ fun RegisterScreen(navController: NavController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(White),
+            .background(bgColor),
         contentAlignment = Alignment.Center
     ) {
 
@@ -49,7 +56,7 @@ fun RegisterScreen(navController: NavController) {
                 .wrapContentHeight(),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = White
+                containerColor = surfaceColor
             ),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
@@ -61,15 +68,19 @@ fun RegisterScreen(navController: NavController) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                // 🍴 LOGO
+                val isDarkMode = LocalDarkMode.current
+
+// 🍴 LOGO
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 🍴 LOGO (gambar doang, lebih gede)
                     Image(
-                        painter = painterResource(id = R.drawable.logo_canteen),
+                        painter = painterResource(
+                            id = if (isDarkMode) R.drawable.logo_canteen_light
+                            else R.drawable.logo_canteen_dark
+                        ),
                         contentDescription = "Logo Canteen",
-                        modifier = Modifier.size(150.dp)  // lebih gede
+                        modifier = Modifier.size(150.dp)
                     )
                 }
 
@@ -79,15 +90,19 @@ fun RegisterScreen(navController: NavController) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text("Name", color = onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -97,15 +112,19 @@ fun RegisterScreen(navController: NavController) {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email") },
+                    label = { Text("Email", color = onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -115,16 +134,20 @@ fun RegisterScreen(navController: NavController) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text("Password", color = onSurfaceVariant) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -134,16 +157,20 @@ fun RegisterScreen(navController: NavController) {
                 OutlinedTextField(
                     value = confirm,
                     onValueChange = { confirm = it },
-                    label = { Text("Confirm password") },
+                    label = { Text("Confirm password", color = onSurfaceVariant) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -158,29 +185,17 @@ fun RegisterScreen(navController: NavController) {
                             password.isEmpty() ||
                             confirm.isEmpty()
                         ) {
-                            Toast.makeText(
-                                context,
-                                "Isi semua field",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(context, "Isi semua field", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
 
                         if (password != confirm) {
-                            Toast.makeText(
-                                context,
-                                "Password tidak sama",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(context, "Password tidak sama", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
 
                         if (password.length < 6) {
-                            Toast.makeText(
-                                context,
-                                "Password minimal 6 karakter",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Toast.makeText(context, "Password minimal 6 karakter", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
 
@@ -195,25 +210,14 @@ fun RegisterScreen(navController: NavController) {
                             )
 
                             result.onSuccess {
-                                Toast.makeText(
-                                    context,
-                                    "Register berhasil! Silakan login 🎉",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-
+                                Toast.makeText(context, "Register berhasil! Silakan login 🎉", Toast.LENGTH_SHORT).show()
                                 navController.navigate("login") {
-                                    popUpTo("register") {
-                                        inclusive = true
-                                    }
+                                    popUpTo("register") { inclusive = true }
                                 }
                             }
 
                             result.onFailure { error ->
-                                Toast.makeText(
-                                    context,
-                                    "Register gagal: ${error.message}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                Toast.makeText(context, "Register gagal: ${error.message}", Toast.LENGTH_SHORT).show()
                             }
 
                             isLoading = false
@@ -221,49 +225,34 @@ fun RegisterScreen(navController: NavController) {
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = YellowPrimary,
-                        contentColor = Black
+                        contentColor = Color.Black
                     ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(8.dp),
                     enabled = !isLoading
                 ) {
-
                     if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            color = Black
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.Black)
                     } else {
-                        Text(
-                            text = "sign up",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Text("sign up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // 📝 SIGN IN
-                Row(
-                    horizontalArrangement = Arrangement.Center
-                ) {
+                Row(horizontalArrangement = Arrangement.Center) {
                     Text(
                         text = "Already have an account? ",
-                        color = GrayText,
+                        color = onSurfaceVariant,
                         fontSize = 14.sp
                     )
-
                     Text(
                         text = "Sign in",
                         color = YellowPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clickable {
-                            navController.navigate("login")
-                        }
+                        modifier = Modifier.clickable { navController.navigate("login") }
                     )
                 }
             }

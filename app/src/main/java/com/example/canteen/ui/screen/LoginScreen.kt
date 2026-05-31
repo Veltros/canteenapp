@@ -27,6 +27,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun LoginScreen(navController: NavController) {
 
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(false) }
@@ -38,7 +45,7 @@ fun LoginScreen(navController: NavController) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(White),
+            .background(bgColor),
         contentAlignment = Alignment.Center
     ) {
 
@@ -48,7 +55,7 @@ fun LoginScreen(navController: NavController) {
                 .wrapContentHeight(),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = White
+                containerColor = surfaceColor
             ),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
@@ -60,15 +67,19 @@ fun LoginScreen(navController: NavController) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
 
-                // 🍴 LOGO
+                val isDarkMode = LocalDarkMode.current
+
+// 🍴 LOGO
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 🍴 LOGO (gambar doang, lebih gede)
                     Image(
-                        painter = painterResource(id = R.drawable.logo_canteen),
+                        painter = painterResource(
+                            id = if (isDarkMode) R.drawable.logo_canteen_light
+                            else R.drawable.logo_canteen_dark
+                        ),
                         contentDescription = "Logo Canteen",
-                        modifier = Modifier.size(150.dp)  // lebih gede
+                        modifier = Modifier.size(150.dp)
                     )
                 }
 
@@ -78,15 +89,19 @@ fun LoginScreen(navController: NavController) {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email") },
+                    label = { Text("Email", color = onSurfaceVariant) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -96,16 +111,20 @@ fun LoginScreen(navController: NavController) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text("Password", color = onSurfaceVariant) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = YellowPrimary,
-                        unfocusedBorderColor = GrayInput,
-                        focusedContainerColor = Color(0xFFF9F9F9),
-                        unfocusedContainerColor = Color(0xFFF9F9F9)
+                        unfocusedBorderColor = outlineVariant,
+                        focusedContainerColor = surfaceColor,
+                        unfocusedContainerColor = surfaceColor,
+                        focusedTextColor = onSurfaceColor,
+                        unfocusedTextColor = onSurfaceColor,
+                        focusedLabelColor = YellowPrimary,
+                        unfocusedLabelColor = onSurfaceVariant
                     )
                 )
 
@@ -153,6 +172,7 @@ fun LoginScreen(navController: NavController) {
                                     putString("email", user.email)
                                     putString("name", user.name)
                                     putString("role", user.role)
+                                    putString("profile_image", user.profileImage)  // 🔥 Simpan URL foto profil
                                     apply()
                                 }
 
@@ -180,7 +200,7 @@ fun LoginScreen(navController: NavController) {
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = YellowPrimary,
-                        contentColor = Black
+                        contentColor = Color.Black  // Tetap hitam untuk kontras
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -192,7 +212,7 @@ fun LoginScreen(navController: NavController) {
                     if (isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = Black
+                            color = Color.Black
                         )
                     } else {
                         Text(
@@ -209,10 +229,9 @@ fun LoginScreen(navController: NavController) {
                 Row(
                     horizontalArrangement = Arrangement.Center
                 ) {
-
                     Text(
                         text = "Don't have an account? ",
-                        color = GrayText,
+                        color = onSurfaceVariant,
                         fontSize = 14.sp
                     )
 

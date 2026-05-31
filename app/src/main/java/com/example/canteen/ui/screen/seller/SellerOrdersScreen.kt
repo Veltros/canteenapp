@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -27,34 +28,64 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SellerOrdersScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
     var canteenId by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(true) }
     var processingId by remember { mutableStateOf<String?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     var snackMsg by remember { mutableStateOf<String?>(null) }
 
-    // Filter tab: semua / pending / diproses
+    // Filter tab
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("Semua", "Pending", "Diproses")
+
+    // 🔥 Pecah order, hanya tampilkan item milik kantin seller
+    val flatOrders by remember(orders, canteenId) {
+        derivedStateOf {
+            orders.flatMap { order ->
+                order.items
+                    .filter { it.canteenId == canteenId }
+                    .map { item ->
+                        Order(
+                            id = order.id + "_" + item.menuId,
+                            userId = order.userId,
+                            userName = order.userName,
+                            items = listOf(item),
+                            totalPrice = item.price * item.quantity,
+                            status = order.status,
+                            canteenId = item.canteenId,
+                            canteenName = item.canteenName,
+                            createdAt = order.createdAt
+                        )
+                    }
+            }
+        }
+    }
 
     fun loadOrders() {
         scope.launch {
             if (canteenId.isNotEmpty()) {
                 repository.getOrdersForSeller(canteenId).onSuccess { result ->
-                    // Tampilkan hanya yang belum selesai
-                    orders = result.filter { it.status != "done" && it.status != "completed" && it.status != "selesai" }
+                    orders = result.filter {
+                        it.status != "done" && it.status != "completed" && it.status != "selesai"
+                    }
                 }
             }
         }
@@ -66,9 +97,7 @@ fun SellerOrdersScreen(navController: NavController) {
             repository.getCanteenByOwnerId(user.id).onSuccess { canteen ->
                 if (canteen != null) {
                     canteenId = canteen.id
-                    repository.getOrdersForSeller(canteen.id).onSuccess { result ->
-                        orders = result.filter { it.status != "done" && it.status != "completed" && it.status != "selesai" }
-                    }
+                    loadOrders()
                 }
             }
         }
@@ -80,40 +109,37 @@ fun SellerOrdersScreen(navController: NavController) {
     }
 
     val filteredOrders = when (selectedTab) {
-        1 -> orders.filter { it.status == "pending" }
-        2 -> orders.filter { it.status == "processing" || it.status == "diproses" }
-        else -> orders
+        1 -> flatOrders.filter { it.status == "pending" }
+        2 -> flatOrders.filter { it.status == "processing" || it.status == "diproses" }
+        else -> flatOrders
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Pesanan Masuk", fontWeight = FontWeight.Bold) },
+                title = { Text("Pesanan Masuk", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, null)
+                        Icon(Icons.Default.ArrowBack, null, tint = onSurfaceColor)
                     }
                 },
                 actions = {
                     IconButton(onClick = { loadOrders() }) {
-                        Icon(Icons.Default.Refresh, null, tint = Black)
+                        Icon(Icons.Default.Refresh, null, tint = onSurfaceColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
             )
         },
         bottomBar = {
             SellerBottomNavBar(
                 navController = navController,
                 currentRoute = "seller_orders",
-                pendingOrderCount = orders.count { it.status == "pending" }
+                pendingOrderCount = flatOrders.count { it.status == "pending" }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = GrayBg
+        containerColor = bgColor
     ) { padding ->
 
         Column(
@@ -124,8 +150,8 @@ fun SellerOrdersScreen(navController: NavController) {
             // Tab filter
             TabRow(
                 selectedTabIndex = selectedTab,
-                containerColor = White,
-                contentColor = Black,
+                containerColor = surfaceColor,
+                contentColor = YellowPrimary,
                 indicator = { tabPositions ->
                     TabRowDefaults.SecondaryIndicator(
                         modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
@@ -150,24 +176,20 @@ fun SellerOrdersScreen(navController: NavController) {
 
             when {
                 isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) { CircularProgressIndicator(color = YellowPrimary) }
+                    Box(Modifier.fillMaxSize(), Alignment.Center) {
+                        CircularProgressIndicator(color = YellowPrimary)
+                    }
                 }
 
                 filteredOrders.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.fillMaxSize(), Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(
                                 Icons.Default.Receipt, null,
-                                modifier = Modifier.size(64.dp), tint = GrayText
+                                modifier = Modifier.size(64.dp), tint = outlineVariant
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text("Tidak ada pesanan", color = GrayText, fontSize = 16.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Tidak ada pesanan", color = onSurfaceVariant, fontSize = 16.sp)
                         }
                     }
                 }
@@ -222,17 +244,22 @@ fun SellerOrderCard(
     onProcess: () -> Unit,
     onDone: () -> Unit
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+
     val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id")) }
 
     val statusConfig = when (order.status) {
         "pending" -> Triple("⏳ Menunggu", Color(0xFFFFA726), Color(0xFFFFF3E0))
         "processing", "diproses" -> Triple("🔄 Diproses", Color(0xFF2196F3), Color(0xFFE3F2FD))
-        else -> Triple(order.status, GrayText, GrayBg)
+        else -> Triple(order.status, onSurfaceVariant, outlineVariant)
     }
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -245,14 +272,10 @@ fun SellerOrderCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Person, null,
-                        modifier = Modifier.size(16.dp), tint = GrayText
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(order.userName, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Black)
+                    Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp), tint = onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    Text(order.userName, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
                 }
-                // Status badge
                 Card(
                     shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = statusConfig.third)
@@ -260,24 +283,19 @@ fun SellerOrderCard(
                     Text(
                         text = statusConfig.first,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = statusConfig.second
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold, color = statusConfig.second
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                dateFormat.format(Date(order.createdAt)),
-                fontSize = 11.sp, color = GrayText
-            )
+            Spacer(Modifier.height(4.dp))
+            Text(dateFormat.format(Date(order.createdAt)), fontSize = 11.sp, color = onSurfaceVariant)
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = GrayBg)
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = outlineVariant)
+            Spacer(Modifier.height(10.dp))
 
-            // Items
+            // Items (hanya 1 per card karena sudah dipecah)
             order.items.forEach { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -285,43 +303,38 @@ fun SellerOrderCard(
                 ) {
                     Text(
                         "${item.quantity}x ${item.name}",
-                        fontSize = 13.sp, color = Black,
-                        modifier = Modifier.weight(1f)
+                        fontSize = 13.sp, color = onSurfaceColor, modifier = Modifier.weight(1f)
                     )
                     Text(
                         "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}",
-                        fontSize = 13.sp, color = GrayText
+                        fontSize = 13.sp, color = onSurfaceVariant
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(Modifier.height(2.dp))
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = GrayBg)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = outlineVariant)
+            Spacer(Modifier.height(8.dp))
 
             // Total
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Total", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Black)
+                Text("Total", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
                 Text(
                     "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(order.totalPrice)}",
                     fontWeight = FontWeight.Bold, fontSize = 16.sp, color = YellowPrimary
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(Modifier.height(14.dp))
 
             // Action buttons
             if (isProcessing) {
-                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = YellowPrimary,
-                        strokeWidth = 2.dp
-                    )
+                Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                    CircularProgressIndicator(Modifier.size(28.dp), color = YellowPrimary, strokeWidth = 2.dp)
                 }
             } else {
                 when (order.status) {
@@ -329,14 +342,11 @@ fun SellerOrderCard(
                         Button(
                             onClick = onProcess,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = YellowPrimary,
-                                contentColor = Black
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Color.Black),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text("Proses Pesanan", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -344,14 +354,11 @@ fun SellerOrderCard(
                         Button(
                             onClick = onDone,
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF4CAF50),
-                                contentColor = White
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50), contentColor = Color.White),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text("Tandai Selesai", fontWeight = FontWeight.Bold)
                         }
                     }
@@ -377,18 +384,16 @@ fun SellerOrderCardPreview() {
                 userId = "u1",
                 userName = "Andi Pratama",
                 items = listOf(
-                    CartItem(menuId = "m1", name = "Nasi Goreng", price = 15000, quantity = 2),
-                    CartItem(menuId = "m2", name = "Es Teh", price = 5000, quantity = 1)
+                    CartItem(menuId = "m1", name = "Nasi Goreng", price = 15000, quantity = 2, canteenId = "c1", canteenName = "Kantin A")
                 ),
-                totalPrice = 35000,
+                totalPrice = 30000,
                 status = "pending",
                 canteenId = "c1",
                 canteenName = "Kantin A",
                 createdAt = System.currentTimeMillis()
             ),
             isProcessing = false,
-            onProcess = {},
-            onDone = {}
+            onProcess = {}, onDone = {}
         )
     }
 }

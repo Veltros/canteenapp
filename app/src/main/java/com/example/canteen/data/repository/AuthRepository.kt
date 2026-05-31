@@ -53,7 +53,8 @@ class AuthRepository(
                 id = userId,
                 email = userDoc.getString("email") ?: "",
                 name = userDoc.getString("name") ?: "",
-                role = userDoc.getString("role") ?: "buyer"
+                role = userDoc.getString("role") ?: "buyer",  // ✅ Tambah koma
+                profileImage = userDoc.getString("profileImage") ?: ""  // ✅ Tambah ini
             )
 
             Result.success(user)
@@ -82,7 +83,8 @@ class AuthRepository(
                     id = userId,
                     email = userDoc.getString("email") ?: "",
                     name = userDoc.getString("name") ?: "",
-                    role = userDoc.getString("role") ?: "buyer"
+                    role = userDoc.getString("role") ?: "buyer",  // ✅ Tambah koma
+                    profileImage = userDoc.getString("profileImage") ?: ""  // ✅ Tambah ini
                 )
                 Result.success(user)
             } else {

@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,11 +24,17 @@ import com.example.canteen.ui.theme.*
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.*
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminMenuRequestScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
@@ -46,12 +51,8 @@ fun AdminMenuRequestScreen(navController: NavController) {
         scope.launch {
             isLoading = true
             repository.getPendingMenuRequests()
-                .onSuccess {
-                    requests = it
-                }
-                .onFailure {
-                    snackbarMessage = "Gagal memuat data: ${it.message}"
-                }
+                .onSuccess { requests = it }
+                .onFailure { snackbarMessage = "Gagal memuat data: ${it.message}" }
             isLoading = false
         }
     }
@@ -68,63 +69,48 @@ fun AdminMenuRequestScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Menu Request", fontWeight = FontWeight.Bold) },
+                title = { Text("Menu Request", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, null)
+                        Icon(Icons.Default.ArrowBack, "Kembali", tint = onSurfaceColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
+            )
+        },
+        bottomBar = {
+            AdminBottomNavBar(
+                navController = navController,
+                currentRoute = "admin_menu_requests"
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = GrayBg
+        containerColor = bgColor
     ) { padding ->
 
         when {
             isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = YellowPrimary)
                 }
             }
 
             requests.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            Icons.Default.CheckCircle,
-                            null,
-                            modifier = Modifier.size(64.dp),
-                            tint = GrayText
+                            Icons.Default.CheckCircle, null,
+                            modifier = Modifier.size(64.dp), tint = outlineVariant
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "Tidak ada request pending",
-                            color = GrayText,
-                            fontSize = 16.sp
-                        )
+                        Text("Tidak ada request pending", color = onSurfaceVariant, fontSize = 16.sp)
                     }
                 }
             }
 
             else -> {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
+                    modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -140,9 +126,7 @@ fun AdminMenuRequestScreen(navController: NavController) {
                                             snackbarMessage = "✅ Request disetujui"
                                             loadRequests()
                                         }
-                                        .onFailure {
-                                            snackbarMessage = "❌ Gagal: ${it.message}"
-                                        }
+                                        .onFailure { snackbarMessage = "❌ Gagal: ${it.message}" }
                                     processingId = null
                                 }
                             },
@@ -154,9 +138,7 @@ fun AdminMenuRequestScreen(navController: NavController) {
                                             snackbarMessage = "🚫 Request ditolak"
                                             loadRequests()
                                         }
-                                        .onFailure {
-                                            snackbarMessage = "❌ Gagal: ${it.message}"
-                                        }
+                                        .onFailure { snackbarMessage = "❌ Gagal: ${it.message}" }
                                     processingId = null
                                 }
                             }
@@ -175,6 +157,11 @@ fun MenuRequestCard(
     onApprove: () -> Unit,
     onReject: () -> Unit
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+
     val typeLabel = when (request.type) {
         "add" -> "➕ Tambah Menu"
         "edit" -> "✏️ Edit Menu"
@@ -185,18 +172,18 @@ fun MenuRequestCard(
         "add" -> Color(0xFF4CAF50)
         "edit" -> Color(0xFF2196F3)
         "delete" -> RedError
-        else -> GrayText
+        else -> onSurfaceVariant
     }
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
 
-            // Type badge + canteen name
+            // Header: type + canteen
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -207,62 +194,43 @@ fun MenuRequestCard(
                     colors = CardDefaults.cardColors(containerColor = typeColor.copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = typeLabel,
+                        typeLabel,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = typeColor
                     )
                 }
-                Text(
-                    text = request.canteenName,
-                    fontSize = 11.sp,
-                    color = GrayText
-                )
+                Text(request.canteenName, fontSize = 11.sp, color = onSurfaceVariant)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Detail menu
-            Text(
-                text = request.name,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = Black
-            )
+            // Nama menu
+            Text(request.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = onSurfaceColor)
             Spacer(modifier = Modifier.height(4.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            // Harga + Kategori
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 if (request.type != "delete") {
                     Text(
-                        text = "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(request.price)}",
+                        "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(request.price)}",
                         fontSize = 14.sp,
                         color = YellowPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(
-                        text = request.category,
-                        fontSize = 12.sp,
-                        color = GrayText
-                    )
+                    Text(request.category, fontSize = 12.sp, color = onSurfaceVariant)
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Dari: ${request.sellerName}",
-                fontSize = 12.sp,
-                color = GrayText
-            )
+            Text("Dari: ${request.sellerName}", fontSize = 12.sp, color = onSurfaceVariant)
 
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = GrayInput)
+            HorizontalDivider(color = outlineVariant)
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Tombol Approve / Reject
+            // Action buttons
             if (isProcessing) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
@@ -276,27 +244,24 @@ fun MenuRequestCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Reject
                     OutlinedButton(
                         onClick = onReject,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = RedError),
                         border = ButtonDefaults.outlinedButtonBorder.copy(
-                            brush = SolidColor(RedError)
+                            brush = androidx.compose.ui.graphics.SolidColor(RedError)
                         )
                     ) {
                         Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Tolak")
                     }
-
-                    // Approve
                     Button(
                         onClick = onApprove,
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = YellowPrimary,
-                            contentColor = Black
+                            contentColor = Color.Black
                         )
                     ) {
                         Icon(Icons.Default.Check, null, modifier = Modifier.size(16.dp))
@@ -309,30 +274,8 @@ fun MenuRequestCard(
     }
 }
 
-@Preview(showBackground = true, showSystemUi = true, name = "Admin Menu Request Screen")
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AdminMenuRequestScreenPreview() {
     AdminMenuRequestScreen(navController = rememberNavController())
-}
-
-@Preview(showBackground = true, name = "Menu Request Card - Add")
-@Composable
-fun MenuRequestCardPreview() {
-    Box(modifier = Modifier.padding(16.dp)) {
-        MenuRequestCard(
-            request = MenuRequest(
-                id = "1",
-                sellerName = "Pak Budi",
-                canteenName = "Kantin A",
-                name = "Nasi Goreng Spesial",
-                price = 15000,
-                category = "Makanan",
-                type = "add",
-                status = "pending"
-            ),
-            isProcessing = false,
-            onApprove = {},
-            onReject = {}
-        )
-    }
 }

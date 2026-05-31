@@ -7,6 +7,7 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,11 @@ fun SellerBottomNavBar(
     currentRoute: String,
     pendingOrderCount: Int = 0
 ) {
+    // 🌗 Color scheme variables
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     val items = listOf(
         SellerNavItem(
             route = "seller_home",
@@ -58,7 +64,7 @@ fun SellerBottomNavBar(
     )
 
     NavigationBar(
-        containerColor = White,
+        containerColor = surfaceColor,
         tonalElevation = 8.dp
     ) {
         items.forEach { item ->
@@ -83,7 +89,7 @@ fun SellerBottomNavBar(
                                     Text(
                                         text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
                                         fontSize = 9.sp,
-                                        color = White
+                                        color = Color.White  // Tetap putih untuk kontras badge
                                     )
                                 }
                             }
@@ -109,11 +115,11 @@ fun SellerBottomNavBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Black,
-                    selectedTextColor = Black,
-                    indicatorColor = YellowPrimary,
-                    unselectedIconColor = GrayText,
-                    unselectedTextColor = GrayText
+                    selectedIconColor = YellowPrimary,
+                    selectedTextColor = YellowPrimary,
+                    indicatorColor = YellowPrimary.copy(alpha = 0.2f),
+                    unselectedIconColor = onSurfaceVariant,
+                    unselectedTextColor = onSurfaceVariant
                 )
             )
         }

@@ -12,6 +12,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -27,26 +28,55 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SellerOrderHistoryScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
+    var canteenId by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
-    // Ringkasan statistik
-    val totalRevenue by remember(orders) {
-        derivedStateOf { orders.sumOf { it.totalPrice } }
+    // 🔥 Pecah order, hanya tampilkan item milik kantin seller
+    val flatOrders by remember(orders, canteenId) {
+        derivedStateOf {
+            orders.flatMap { order ->
+                order.items
+                    .filter { it.canteenId == canteenId }
+                    .map { item ->
+                        Order(
+                            id = order.id + "_" + item.menuId,
+                            userId = order.userId,
+                            userName = order.userName,
+                            items = listOf(item),
+                            totalPrice = item.price * item.quantity,
+                            status = order.status,
+                            canteenId = item.canteenId,
+                            canteenName = item.canteenName,
+                            createdAt = order.createdAt
+                        )
+                    }
+            }
+        }
     }
-    val totalOrders by remember(orders) {
-        derivedStateOf { orders.size }
+
+    val totalRevenue by remember(flatOrders) {
+        derivedStateOf { flatOrders.sumOf { it.totalPrice } }
+    }
+    val totalItems by remember(flatOrders) {
+        derivedStateOf { flatOrders.size }
     }
 
     LaunchedEffect(Unit) {
@@ -56,18 +86,15 @@ fun SellerOrderHistoryScreen(navController: NavController) {
             userResult.onSuccess { user ->
                 repository.getCanteenByOwnerId(user.id).onSuccess { canteen ->
                     if (canteen != null) {
+                        canteenId = canteen.id
                         repository.getCompletedOrdersForSeller(canteen.id).onSuccess { result ->
                             orders = result
-                        }.onFailure {
-                            errorMsg = it.message
-                        }
+                        }.onFailure { errorMsg = it.message }
                     } else {
                         errorMsg = "Kamu belum punya kantin."
                     }
                 }
-            }.onFailure {
-                errorMsg = "Gagal load data user."
-            }
+            }.onFailure { errorMsg = "Gagal load data user." }
             isLoading = false
         }
     }
@@ -75,105 +102,65 @@ fun SellerOrderHistoryScreen(navController: NavController) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Riwayat Pesanan", fontWeight = FontWeight.Bold) },
+                title = { Text("Riwayat Pesanan", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, null)
+                        Icon(Icons.Default.ArrowBack, null, tint = onSurfaceColor)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
-                )
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = surfaceColor)
             )
         },
         bottomBar = {
-            SellerBottomNavBar(
-                navController = navController,
-                currentRoute = "seller_order_history" // Or create a new route if needed, but for now we reuse history under profile context
-            )
+            SellerBottomNavBar(navController = navController, currentRoute = "seller_order_history")
         },
-        containerColor = GrayBg
+        containerColor = bgColor
     ) { padding ->
 
         when {
             isLoading -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                     CircularProgressIndicator(color = YellowPrimary)
                 }
             }
 
             errorMsg != null -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.ErrorOutline,
-                            null,
-                            modifier = Modifier.size(64.dp),
-                            tint = RedError
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(errorMsg ?: "Terjadi kesalahan", color = GrayText)
+                        Icon(Icons.Default.ErrorOutline, null, modifier = Modifier.size(64.dp), tint = RedError)
+                        Spacer(Modifier.height(12.dp))
+                        Text(errorMsg ?: "Terjadi kesalahan", color = onSurfaceVariant)
                     }
                 }
             }
 
-            orders.isEmpty() -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    contentAlignment = Alignment.Center
-                ) {
+            flatOrders.isEmpty() -> {
+                Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.History,
-                            null,
-                            modifier = Modifier.size(64.dp),
-                            tint = GrayText
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            "Belum ada pesanan selesai",
-                            color = GrayText,
-                            fontSize = 16.sp
-                        )
+                        Icon(Icons.Default.History, null, modifier = Modifier.size(64.dp), tint = outlineVariant)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Belum ada pesanan selesai", color = onSurfaceVariant, fontSize = 16.sp)
                     }
                 }
             }
 
             else -> {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding),
+                    modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Ringkasan di atas
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            // Total pesanan
                             StatCard(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.Receipt,
-                                label = "Total Pesanan",
-                                value = "$totalOrders pesanan"
+                                label = "Total Item",
+                                value = "$totalItems item"
                             )
-                            // Total pendapatan
                             StatCard(
                                 modifier = Modifier.weight(1f),
                                 icon = Icons.Default.AttachMoney,
@@ -181,11 +168,10 @@ fun SellerOrderHistoryScreen(navController: NavController) {
                                 value = "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(totalRevenue)}"
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
 
-                    // List order
-                    items(orders, key = { it.id }) { order ->
+                    items(flatOrders, key = { it.id }) { order ->
                         OrderHistoryCard(order = order)
                     }
                 }
@@ -201,10 +187,14 @@ fun StatCard(
     label: String,
     value: String
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(
@@ -212,110 +202,89 @@ fun StatCard(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(icon, null, tint = YellowPrimary, modifier = Modifier.size(28.dp))
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(value, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Black)
-            Text(label, fontSize = 11.sp, color = GrayText)
+            Spacer(Modifier.height(8.dp))
+            Text(value, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
+            Text(label, fontSize = 11.sp, color = onSurfaceVariant)
         }
     }
 }
 
 @Composable
 fun OrderHistoryCard(order: Order) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id")) }
     val formattedDate = dateFormat.format(Date(order.createdAt))
+    val item = order.items.firstOrNull()
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-
-            // Header: nama user + tanggal
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Person,
-                        null,
-                        modifier = Modifier.size(16.dp),
-                        tint = GrayText
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = order.userName,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        color = Black
-                    )
+                    Icon(Icons.Default.Person, null, modifier = Modifier.size(16.dp), tint = onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
+                    Text(order.userName, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
                 }
-                // Badge selesai
                 Card(
                     shape = RoundedCornerShape(8.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF4CAF50).copy(alpha = 0.1f)
-                    )
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF4CAF50).copy(alpha = 0.1f))
                 ) {
                     Text(
-                        text = "✅ Selesai",
+                        "✅ Selesai",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4CAF50)
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(formattedDate, fontSize = 11.sp, color = GrayText)
+            Spacer(Modifier.height(4.dp))
+            Text(formattedDate, fontSize = 11.sp, color = onSurfaceVariant)
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = GrayInput)
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = outlineVariant)
+            Spacer(Modifier.height(12.dp))
 
-            // Item-item pesanan
-            order.items.forEach { item ->
+            if (item != null) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${item.quantity}x ${item.name}",
-                        fontSize = 13.sp,
-                        color = Black,
-                        modifier = Modifier.weight(1f)
+                        "${item.quantity}x ${item.name}",
+                        fontSize = 13.sp, color = onSurfaceColor, modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}",
-                        fontSize = 13.sp,
-                        color = GrayText,
-                        fontWeight = FontWeight.Medium
+                        "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(item.price * item.quantity)}",
+                        fontSize = 13.sp, color = onSurfaceVariant, fontWeight = FontWeight.Medium
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = GrayInput)
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = outlineVariant)
+            Spacer(Modifier.height(8.dp))
 
-            // Total
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Total", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Black)
+                Text("Total", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
                 Text(
-                    text = "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(order.totalPrice)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp,
-                    color = YellowPrimary
+                    "Rp ${NumberFormat.getNumberInstance(Locale("id")).format(order.totalPrice)}",
+                    fontWeight = FontWeight.Bold, fontSize = 16.sp, color = YellowPrimary
                 )
             }
         }
@@ -326,27 +295,4 @@ fun OrderHistoryCard(order: Order) {
 @Composable
 fun SellerOrderHistoryScreenPreview() {
     SellerOrderHistoryScreen(navController = rememberNavController())
-}
-
-@Preview(showBackground = true, name = "Order History Card")
-@Composable
-fun OrderHistoryCardPreview() {
-    Box(modifier = Modifier.padding(16.dp)) {
-        OrderHistoryCard(
-            order = Order(
-                id = "1",
-                userId = "u1",
-                userName = "Budi Santoso",
-                items = listOf(
-                    CartItem(menuId = "m1", name = "Nasi Goreng", price = 15000, quantity = 2),
-                    CartItem(menuId = "m2", name = "Es Teh Manis", price = 5000, quantity = 1)
-                ),
-                totalPrice = 35000,
-                status = "done",
-                canteenId = "c1",
-                canteenName = "Kantin A",
-                createdAt = System.currentTimeMillis()
-            )
-        )
-    }
 }

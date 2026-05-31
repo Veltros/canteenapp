@@ -16,3 +16,8 @@ val Black = Color(0xFF000000)
 
 val RedError = Color(0xFFD32F2F)
 val GreenSuccess = Color(0xFF388E3C)
+
+// Dark Mode Colors
+val DarkBg = Color(0xFF121212)
+val DarkSurface = Color(0xFF1E1E1E)
+val DarkSubtitle = Color(0xFF9E9E9E)

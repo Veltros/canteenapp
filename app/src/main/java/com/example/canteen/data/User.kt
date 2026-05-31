@@ -4,5 +4,7 @@
         val id: String = "",
         val email: String = "",
         val name: String = "",
-        val role: String = "buyer" // admin | seller | buyer
+        val profileImage: String = "",
+        val role: String = "buyer" ,
+
     )

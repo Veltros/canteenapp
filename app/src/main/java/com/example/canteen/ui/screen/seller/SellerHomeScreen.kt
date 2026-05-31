@@ -36,12 +36,23 @@ import kotlinx.coroutines.launch
 @Composable
 fun SellerHomeScreen(navController: NavController) {
 
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
     val sellerName = sharedPref.getString("name", "Seller") ?: "Seller"
+    val profileImage = sharedPref.getString("profile_image", null)  // 🔥 Foto profil
+
+    val isDarkMode = LocalDarkMode.current
+    val toggleDarkMode = LocalOnDarkModeToggle.current
 
     var searchQuery by remember { mutableStateOf("") }
     var menuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
@@ -76,13 +87,15 @@ fun SellerHomeScreen(navController: NavController) {
         scope.launch { loadData() }
     }
 
+    // Dialog konfirmasi hapus
     showDeleteDialog?.let { itemToDelete ->
         AlertDialog(
             onDismissRequest = { showDeleteDialog = null },
+            icon = { Icon(Icons.Default.Warning, null, tint = RedError) },
             title = { Text("Hapus Menu", fontWeight = FontWeight.Bold) },
             text = { Text("Yakin ingin menghapus \"${itemToDelete.name}\"?") },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showDeleteDialog = null
                         scope.launch {
@@ -90,15 +103,12 @@ fun SellerHomeScreen(navController: NavController) {
                                 loadData()
                             }
                         }
-                    }
-                ) {
-                    Text("Hapus", color = RedError, fontWeight = FontWeight.Bold)
-                }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RedError)
+                ) { Text("Hapus") }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = null }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showDeleteDialog = null }) { Text("Batal") }
             }
         )
     }
@@ -110,26 +120,27 @@ fun SellerHomeScreen(navController: NavController) {
                 currentRoute = "seller_home",
                 pendingOrderCount = pendingOrderCount
             )
-        }
+        },
+        containerColor = bgColor
     ) { paddingValues ->
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
                 .padding(paddingValues)
         ) {
             // ── Top Bar ───────────────────────────────────────────
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(White)
-                    .statusBarsPadding() // ✅ fix ruang kosong abu-abu
+                    .background(surfaceColor)
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 🔥 Avatar dengan foto profil
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -137,65 +148,87 @@ fun SellerHomeScreen(navController: NavController) {
                             .background(YellowPrimary),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            sellerName.firstOrNull()?.uppercase() ?: "S",
-                            fontWeight = FontWeight.Bold,
-                            color = Black
-                        )
+                        if (!profileImage.isNullOrEmpty()) {
+                            Image(
+                                painter = rememberAsyncImagePainter(profileImage),
+                                contentDescription = "Foto Profil",
+                                modifier = Modifier.size(40.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(
+                                sellerName.firstOrNull()?.uppercase() ?: "S",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.Black
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("Halo, $sellerName 👋", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(
+                            "Halo, $sellerName 👋",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = onSurfaceColor
+                        )
                         Text(
                             if (canteenName.isNotEmpty()) "🏪 $canteenName" else "Seller Mode",
                             fontSize = 12.sp,
-                            color = GrayText
+                            color = onSurfaceVariant
                         )
                     }
                 }
-                IconButton(onClick = { navController.navigate("seller_profile") }) {
-                    Icon(Icons.Default.Person, null, tint = Black)
+
+                // 🔥 Switch dark mode
+                IconButton(onClick = { toggleDarkMode() }) {
+                    Icon(
+                        imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
+                        contentDescription = if (isDarkMode) "Light Mode" else "Dark Mode",
+                        tint = onSurfaceColor
+                    )
                 }
             }
 
-            // ── Quick Actions ─────────────────────────────────────
-            Row(
+            // ── Quick Action: Kelola Menu ────────────────────────
+            Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clickable { navController.navigate("seller_menu") },
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = surfaceColor),
+                elevation = CardDefaults.cardElevation(1.dp)
             ) {
-                QuickActionCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.MenuBook,
-                    label = "Kelola Menu",
-                    onClick = { navController.navigate("seller_menu") }
-                )
-                QuickActionCard(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Receipt,
-                    label = "Pesanan Masuk",
-                    badge = pendingOrderCount,
-                    onClick = { navController.navigate("seller_orders") }
-                )
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.MenuBook, null, tint = YellowPrimary, modifier = Modifier.size(24.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Kelola Menu", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = onSurfaceColor)
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(Icons.Default.ChevronRight, null, tint = onSurfaceVariant)
+                }
             }
 
             // ── Search Bar ────────────────────────────────────────
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Cari menu...") },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = GrayText) },
+                placeholder = { Text("Cari menu...", color = onSurfaceVariant) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = onSurfaceVariant) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = White,
-                    unfocusedContainerColor = White,
+                    focusedContainerColor = surfaceColor,
+                    unfocusedContainerColor = surfaceColor,
                     focusedBorderColor = YellowPrimary,
-                    unfocusedBorderColor = GrayInput
+                    unfocusedBorderColor = outlineVariant,
+                    focusedTextColor = onSurfaceColor,
+                    unfocusedTextColor = onSurfaceColor
                 )
             )
 
@@ -213,10 +246,10 @@ fun SellerHomeScreen(navController: NavController) {
                             Icon(
                                 Icons.Default.NoFood, null,
                                 modifier = Modifier.size(64.dp),
-                                tint = GrayText
+                                tint = onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(12.dp))
-                            Text("Belum ada menu", color = GrayText, fontSize = 16.sp)
+                            Text("Belum ada menu", color = onSurfaceVariant, fontSize = 16.sp)
                         }
                     }
                 }
@@ -228,7 +261,11 @@ fun SellerHomeScreen(navController: NavController) {
 
                     if (filtered.isEmpty()) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Tidak ditemukan \"$searchQuery\"", color = GrayText, fontSize = 14.sp)
+                            Text(
+                                "Tidak ditemukan \"$searchQuery\"",
+                                color = onSurfaceVariant,
+                                fontSize = 14.sp
+                            )
                         }
                     } else {
                         LazyVerticalGrid(
@@ -264,12 +301,17 @@ fun SellerMenuCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val bgColor = MaterialTheme.colorScheme.background
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
@@ -289,7 +331,7 @@ fun SellerMenuCard(
                         .fillMaxWidth()
                         .height(100.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(GrayBg),
+                        .background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Fastfood, null, tint = YellowPrimary, modifier = Modifier.size(32.dp))
@@ -297,8 +339,8 @@ fun SellerMenuCard(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, color = Black)
-            Text(item.canteenName, fontSize = 11.sp, color = GrayText, maxLines = 1)
+            Text(item.name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, color = onSurfaceColor)
+            Text(item.canteenName, fontSize = 11.sp, color = onSurfaceVariant, maxLines = 1)
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "Rp ${String.format("%,d", item.price).replace(',', '.')}",
@@ -335,44 +377,6 @@ fun SellerMenuCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Hapus", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
-                }
-            }
-        }
-    }
-}
-
-// ── Quick Action Card ─────────────────────────────────────────────────────────
-@Composable
-fun QuickActionCard(
-    modifier: Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    badge: Int = 0,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier.clickable { onClick() },
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
-        elevation = CardDefaults.cardElevation(1.dp)
-    ) {
-        Box(modifier = Modifier.padding(12.dp), contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null, tint = YellowPrimary, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
-            if (badge > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 4.dp, y = (-4).dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(RedError),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(badge.toString(), color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -45,6 +45,13 @@ data class MonthlySpending(
 @Composable
 fun ProfileScreen(navController: NavController) {
 
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
+
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
@@ -53,6 +60,7 @@ fun ProfileScreen(navController: NavController) {
     val userEmail = sharedPref.getString("email", "") ?: ""
     val userName  = sharedPref.getString("name", "User") ?: "User"
     val userRole  = sharedPref.getString("role", "buyer") ?: "buyer"
+    val profileImage = sharedPref.getString("profile_image", null)
 
     var cartCount   by remember { mutableStateOf(0) }
     var orders      by remember { mutableStateOf<List<Order>>(emptyList()) }
@@ -103,9 +111,10 @@ fun ProfileScreen(navController: NavController) {
     if (showLogoutDialog) {
         AlertDialog(
             onDismissRequest = { showLogoutDialog = false },
-            icon = { Icon(androidx.compose.material.icons.Icons.Default.Logout, null, tint = RedError) },
-            title = { Text("Logout") },
-            text = { Text("Yakin ingin keluar dari akun kamu?") },
+            icon = { Icon(Icons.Default.Logout, null, tint = RedError) },
+            title = { Text("Logout", color = onSurfaceColor) },
+            text = { Text("Yakin ingin keluar dari akun kamu?", color = onSurfaceVariant) },
+            containerColor = surfaceColor,
             confirmButton = {
                 Button(
                     onClick = {
@@ -120,7 +129,9 @@ fun ProfileScreen(navController: NavController) {
                 ) { Text("Logout") }
             },
             dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) { Text("Batal") }
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Batal")
+                }
             }
         )
     }
@@ -138,7 +149,7 @@ fun ProfileScreen(navController: NavController) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .background(GrayBg)
+                .background(bgColor)
                 .padding(paddingValues)
         ) {
 
@@ -147,56 +158,63 @@ fun ProfileScreen(navController: NavController) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(YellowPrimary)
+                        .background(YellowPrimary)  // Tetap kuning untuk branding
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+                        // Avatar
                         Box(
                             modifier = Modifier
                                 .size(80.dp)
                                 .clip(CircleShape)
-                                .background(White),
+                                .background(surfaceColor),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = userName.firstOrNull()?.toString()?.uppercase() ?: "?",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = YellowPrimary
-                            )
+                            if (!profileImage.isNullOrEmpty()) {
+                                AsyncImage(
+                                    model = profileImage,
+                                    contentDescription = "Foto Profil",
+                                    modifier = Modifier
+                                        .size(80.dp)
+                                        .clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    text = userName.firstOrNull()?.toString()?.uppercase() ?: "?",
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = YellowPrimary
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
-                        Text(userName, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = White)
+                        Text(userName, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(userEmail, fontSize = 14.sp, color = White.copy(alpha = 0.8f))
+                        Text(userEmail, fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f))
                         Spacer(modifier = Modifier.height(16.dp))
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-
-                            // ✅ FIXED: onClick dipindah ke parameter OutlinedButton
                             OutlinedButton(
                                 onClick = { navController.navigate("edit_profile") },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = White),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                                 border = ButtonDefaults.outlinedButtonBorder.copy(
-                                    brush = SolidColor(White)
+                                    brush = SolidColor(Color.White)
                                 )
                             ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Icon(Icons.Default.Edit, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Edit Profil")
                             }
 
                             OutlinedButton(
                                 onClick = { showLogoutDialog = true },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = White),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                                 border = ButtonDefaults.outlinedButtonBorder.copy(
-                                    brush = SolidColor(White)
+                                    brush = SolidColor(Color.White)
                                 )
                             ) {
                                 Text("Logout")
@@ -214,27 +232,28 @@ fun ProfileScreen(navController: NavController) {
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = White),
+                        colors = CardDefaults.cardColors(containerColor = surfaceColor),
                         elevation = CardDefaults.cardElevation(2.dp)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
                                 "Ingin jadi seller? 🏪",
                                 fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = onSurfaceColor
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 "Buka kantin kamu sendiri dan jual makanan di aplikasi ini",
                                 fontSize = 14.sp,
-                                color = GrayText
+                                color = onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { navController.navigate("seller_request") },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = YellowPrimary,
-                                    contentColor = Black
+                                    contentColor = Color.Black
                                 ),
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
@@ -253,13 +272,13 @@ fun ProfileScreen(navController: NavController) {
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = White),
+                    colors = CardDefaults.cardColors(containerColor = surfaceColor),
                     elevation = CardDefaults.cardElevation(2.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Activity", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Black)
+                        Text("Activity", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text("Data belanja 6 bulan terakhir", fontSize = 12.sp, color = GrayText)
+                        Text("Data belanja 6 bulan terakhir", fontSize = 12.sp, color = onSurfaceVariant)
                         Spacer(modifier = Modifier.height(16.dp))
 
                         if (isLoading) {
@@ -293,7 +312,7 @@ fun ProfileScreen(navController: NavController) {
                         "Order History",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Black
+                        color = onSurfaceColor
                     )
                     TextButton(onClick = { navController.navigate("orders") }) {
                         Text("Lihat Semua", fontSize = 12.sp, color = YellowPrimary)
@@ -319,7 +338,7 @@ fun ProfileScreen(navController: NavController) {
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = White),
+                        colors = CardDefaults.cardColors(containerColor = surfaceColor),
                         elevation = CardDefaults.cardElevation(2.dp)
                     ) {
                         Box(
@@ -329,7 +348,7 @@ fun ProfileScreen(navController: NavController) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("🛍️", fontSize = 32.sp)
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text("Belum ada pesanan", fontSize = 14.sp, color = GrayText)
+                                Text("Belum ada pesanan", fontSize = 14.sp, color = onSurfaceVariant)
                             }
                         }
                     }
@@ -363,6 +382,7 @@ fun SpendingBarChart(
     data: List<MonthlySpending>,
     modifier: Modifier = Modifier
 ) {
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     val maxVal = data.maxOfOrNull { it.total }.takeIf { it != null && it > 0 } ?: 1
 
     val animProgress = remember { Animatable(0f) }
@@ -395,7 +415,7 @@ fun SpendingBarChart(
                             .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                             .background(
                                 if (item.total > 0) YellowPrimary
-                                else GrayText.copy(alpha = 0.2f)
+                                else onSurfaceVariant.copy(alpha = 0.2f)
                             )
                     )
                 }
@@ -409,7 +429,7 @@ fun SpendingBarChart(
                 Text(
                     text = item.month,
                     fontSize = 11.sp,
-                    color = GrayText,
+                    color = onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center
                 )
@@ -426,6 +446,10 @@ fun OrderHistoryCard(
     order: Order,
     modifier: Modifier = Modifier
 ) {
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     val formatter = NumberFormat.getCurrencyInstance(Locale("id", "ID")).apply {
         maximumFractionDigits = 0
     }
@@ -435,7 +459,7 @@ fun OrderHistoryCard(
         "pending"                       -> Color(0xFFFFA000)
         "processing"                    -> Color(0xFF2196F3)
         "cancelled", "dibatalkan"       -> Color(0xFFF44336)
-        else                            -> GrayText
+        else                            -> onSurfaceVariant
     }
     val statusLabel = when (order.status.lowercase()) {
         "pending"                 -> "Menunggu"
@@ -450,7 +474,7 @@ fun OrderHistoryCard(
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp)
     ) {
         Column {
@@ -459,7 +483,7 @@ fun OrderHistoryCard(
                     .fillMaxWidth()
                     .height(120.dp)
                     .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .background(GrayBg)
+                    .background(onSurfaceVariant.copy(alpha = 0.1f))
             ) {
                 AsyncImage(
                     model = firstItem?.imageUrl,
@@ -478,7 +502,7 @@ fun OrderHistoryCard(
                         text = statusLabel,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = White,
+                        color = Color.White,
                         modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                     )
                 }
@@ -488,12 +512,12 @@ fun OrderHistoryCard(
                             .align(Alignment.TopStart)
                             .padding(6.dp),
                         shape = RoundedCornerShape(20.dp),
-                        color = Black.copy(alpha = 0.55f)
+                        color = Color.Black.copy(alpha = 0.55f)
                     ) {
                         Text(
                             text = "+${order.items.size - 1} lainnya",
                             fontSize = 9.sp,
-                            color = White,
+                            color = Color.White,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
@@ -505,7 +529,7 @@ fun OrderHistoryCard(
                     text = firstItem?.name ?: "-",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Black,
+                    color = onSurfaceColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -513,7 +537,7 @@ fun OrderHistoryCard(
                 Text(
                     text = order.canteenName,
                     fontSize = 11.sp,
-                    color = GrayText,
+                    color = onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -522,7 +546,7 @@ fun OrderHistoryCard(
                     text = formatter.format(order.totalPrice),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Black
+                    color = onSurfaceColor
                 )
             }
         }

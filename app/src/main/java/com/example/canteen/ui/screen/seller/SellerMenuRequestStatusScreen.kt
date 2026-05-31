@@ -11,7 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,11 +26,17 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.*
-import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SellerMenuRequestStatusScreen(navController: NavController) {
+
+    // 🌗 Color scheme variables
+    val bgColor = MaterialTheme.colorScheme.background
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+    val outlineVariant = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
 
     val context = LocalContext.current
     val repository = remember { FirebaseRepository(context) }
@@ -38,7 +46,7 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
     var isLoading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
+    fun loadRequests() {
         scope.launch {
             isLoading = true
             errorMessage = null
@@ -53,22 +61,25 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
         }
     }
 
+    LaunchedEffect(Unit) {
+        loadRequests()
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Status Request Menu", fontWeight = FontWeight.Bold) },
+                title = { Text("Status Request Menu", fontWeight = FontWeight.Bold, color = onSurfaceColor) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, null)
+                        Icon(Icons.Default.ArrowBack, null, tint = onSurfaceColor)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = White,
-                    titleContentColor = Black
+                    containerColor = surfaceColor
                 )
             )
         },
-        containerColor = GrayBg
+        containerColor = bgColor
     ) { padding ->
 
         when {
@@ -90,12 +101,23 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
                         .padding(padding),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                        Icon(Icons.Default.ErrorOutline, null, modifier = Modifier.size(64.dp), tint = RedError)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.ErrorOutline, null,
+                            modifier = Modifier.size(64.dp),
+                            tint = RedError
+                        )
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(errorMessage!!, color = GrayText, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(
+                            errorMessage!!,
+                            color = onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Button(onClick = { /* Refresh logic bisa dipanggil di sini */ }) {
+                        Button(onClick = { loadRequests() }) {
                             Text("Coba Lagi")
                         }
                     }
@@ -114,12 +136,12 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
                             Icons.Default.PendingActions,
                             null,
                             modifier = Modifier.size(64.dp),
-                            tint = GrayText
+                            tint = outlineVariant
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             "Belum ada request yang diajukan",
-                            color = GrayText,
+                            color = onSurfaceVariant,
                             fontSize = 16.sp
                         )
                     }
@@ -145,6 +167,11 @@ fun SellerMenuRequestStatusScreen(navController: NavController) {
 
 @Composable
 fun SellerMenuRequestCard(request: MenuRequest) {
+    // 🌗 Color scheme variables
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id")) }
     val formattedDate = dateFormat.format(Date(request.createdAt))
 
@@ -163,7 +190,7 @@ fun SellerMenuRequestCard(request: MenuRequest) {
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = White),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -179,7 +206,7 @@ fun SellerMenuRequestCard(request: MenuRequest) {
                     text = typeLabel,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
-                    color = GrayText
+                    color = onSurfaceVariant
                 )
 
                 // Status badge
@@ -204,7 +231,7 @@ fun SellerMenuRequestCard(request: MenuRequest) {
                 text = request.name,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = Black
+                color = onSurfaceColor
             )
 
             if (request.type != "delete") {
@@ -219,12 +246,12 @@ fun SellerMenuRequestCard(request: MenuRequest) {
                         color = YellowPrimary,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(request.category, fontSize = 12.sp, color = GrayText)
+                    Text(request.category, fontSize = 12.sp, color = onSurfaceVariant)
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-            Text(formattedDate, fontSize = 11.sp, color = GrayText)
+            Text(formattedDate, fontSize = 11.sp, color = onSurfaceVariant)
         }
     }
 }
