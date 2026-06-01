@@ -11,42 +11,54 @@ class OrderRepository(
     private val firestore: FirebaseFirestore
 ) {
 
+    /**
+     * createOrder sekarang split per kantin.
+     * 1 checkout dengan item dari 3 kantin → 3 dokumen order terpisah.
+     * Return: Result<List<String>> berisi list of order IDs yang berhasil dibuat.
+     */
     suspend fun createOrder(
         userId: String,
         userName: String,
         items: List<CartItem>,
         totalPrice: Int
-    ): Result<String> {
+    ): Result<List<String>> {
         return try {
-            val orderItems = items.map { item ->
-                hashMapOf(
-                    "menuId" to item.menuId,
-                    "name" to item.name,
-                    "price" to item.price,
-                    "quantity" to item.quantity,
-                    "imageUrl" to item.imageUrl,
-                    "canteenId" to item.canteenId,
-                    "canteenName" to item.canteenName
+            // Kelompokkan item berdasarkan canteenId
+            val groupedByCanteen = items.groupBy { it.canteenId }
+            val createdIds = mutableListOf<String>()
+
+            for ((canteenId, canteenItems) in groupedByCanteen) {
+                val canteenName = canteenItems.firstOrNull()?.canteenName ?: ""
+                val canteenTotal = canteenItems.sumOf { it.price * it.quantity }
+
+                val orderItems = canteenItems.map { item ->
+                    hashMapOf(
+                        "menuId" to item.menuId,
+                        "name" to item.name,
+                        "price" to item.price,
+                        "quantity" to item.quantity,
+                        "imageUrl" to item.imageUrl,
+                        "canteenId" to item.canteenId,
+                        "canteenName" to item.canteenName
+                    )
+                }
+
+                val orderData = hashMapOf(
+                    "userId" to userId,
+                    "userName" to userName,
+                    "canteenId" to canteenId,
+                    "canteenName" to canteenName,
+                    "items" to orderItems,
+                    "totalPrice" to canteenTotal,
+                    "status" to "pending",
+                    "createdAt" to Timestamp.now()
                 )
+
+                val docRef = firestore.collection("orders").add(orderData).await()
+                createdIds.add(docRef.id)
             }
 
-            val firstItem = items.firstOrNull()
-            val canteenId = firstItem?.canteenId ?: ""
-            val canteenName = firstItem?.canteenName ?: ""
-
-            val orderData = hashMapOf(
-                "userId" to userId,
-                "userName" to userName,
-                "canteenId" to canteenId,
-                "canteenName" to canteenName,
-                "items" to orderItems,
-                "totalPrice" to totalPrice,
-                "status" to "pending",
-                "createdAt" to Timestamp.Companion.now()
-            )
-
-            val docRef = firestore.collection("orders").add(orderData).await()
-            Result.success(docRef.id)
+            Result.success(createdIds)
         } catch (e: Exception) {
             Result.failure(e)
         }

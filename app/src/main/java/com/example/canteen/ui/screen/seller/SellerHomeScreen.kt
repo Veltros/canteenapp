@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -36,7 +37,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun SellerHomeScreen(navController: NavController) {
 
-    // 🌗 Color scheme variables
     val bgColor = MaterialTheme.colorScheme.background
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -49,13 +49,18 @@ fun SellerHomeScreen(navController: NavController) {
 
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
     val sellerName = sharedPref.getString("name", "Seller") ?: "Seller"
-    val profileImage = sharedPref.getString("profile_image", null)  // 🔥 Foto profil
+    val profileImage = sharedPref.getString("profile_image", null)
 
     val isDarkMode = LocalDarkMode.current
     val toggleDarkMode = LocalOnDarkModeToggle.current
 
     var searchQuery by remember { mutableStateOf("") }
-    var menuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
+
+    // Menu kantin seller sendiri
+    var myMenuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
+    // Menu kantin lain
+    var otherMenuList by remember { mutableStateOf<List<MenuItem>>(emptyList()) }
+
     var isLoading by remember { mutableStateOf(true) }
     var canteenId by remember { mutableStateOf("") }
     var canteenName by remember { mutableStateOf("") }
@@ -75,11 +80,17 @@ fun SellerHomeScreen(navController: NavController) {
                 }
             }
         }
+
+        // Load menu kantin sendiri
         if (canteenId.isNotEmpty()) {
-            repository.getMenuByCanteen(canteenId).onSuccess { menuList = it }
-        } else {
-            repository.getAllMenu().onSuccess { menuList = it }
+            repository.getMenuByCanteen(canteenId).onSuccess { myMenuList = it }
         }
+
+        // Load semua menu, lalu pisahkan yang bukan milik kantin ini
+        repository.getAllMenu().onSuccess { allMenu ->
+            otherMenuList = allMenu.filter { it.canteenId != canteenId }
+        }
+
         isLoading = false
     }
 
@@ -113,6 +124,17 @@ fun SellerHomeScreen(navController: NavController) {
         )
     }
 
+    // Filter berdasarkan search query
+    val filteredMyMenu = remember(myMenuList, searchQuery) {
+        if (searchQuery.isEmpty()) myMenuList
+        else myMenuList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+    }
+
+    val filteredOtherMenu = remember(otherMenuList, searchQuery) {
+        if (searchQuery.isEmpty()) otherMenuList
+        else otherMenuList.filter { it.name.contains(searchQuery, ignoreCase = true) }
+    }
+
     Scaffold(
         bottomBar = {
             SellerBottomNavBar(
@@ -140,7 +162,6 @@ fun SellerHomeScreen(navController: NavController) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 🔥 Avatar dengan foto profil
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -152,7 +173,9 @@ fun SellerHomeScreen(navController: NavController) {
                             Image(
                                 painter = rememberAsyncImagePainter(profileImage),
                                 contentDescription = "Foto Profil",
-                                modifier = Modifier.size(40.dp).clip(CircleShape),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
@@ -178,8 +201,6 @@ fun SellerHomeScreen(navController: NavController) {
                         )
                     }
                 }
-
-                // 🔥 Switch dark mode
                 IconButton(onClick = { toggleDarkMode() }) {
                     Icon(
                         imageVector = if (isDarkMode) Icons.Default.LightMode else Icons.Default.DarkMode,
@@ -232,7 +253,7 @@ fun SellerHomeScreen(navController: NavController) {
                 )
             )
 
-            // ── Menu Grid ─────────────────────────────────────────
+            // ── Content ───────────────────────────────────────────
             when {
                 isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -240,49 +261,168 @@ fun SellerHomeScreen(navController: NavController) {
                     }
                 }
 
-                menuList.isEmpty() -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.NoFood, null,
-                                modifier = Modifier.size(64.dp),
-                                tint = onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text("Belum ada menu", color = onSurfaceVariant, fontSize = 16.sp)
-                        }
-                    }
-                }
-
                 else -> {
-                    val filtered = menuList.filter {
-                        it.name.contains(searchQuery, ignoreCase = true)
-                    }
+                    // Pakai LazyColumn sebagai container utama agar bisa scroll semua konten
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 16.dp)
+                    ) {
 
-                    if (filtered.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                "Tidak ditemukan \"$searchQuery\"",
-                                color = onSurfaceVariant,
-                                fontSize = 14.sp
-                            )
-                        }
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(2),
-                            contentPadding = PaddingValues(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(filtered) { item ->
-                                val isMine = item.canteenId == canteenId
-                                SellerMenuCard(
-                                    item = item,
-                                    isMine = isMine,
-                                    onClick = { navController.navigate("menu_detail/${item.id}") },
-                                    onEdit = { navController.navigate("edit_menu/${item.id}") },
-                                    onDelete = { showDeleteDialog = item }
+                        // ── Section: Menu Kantin Sendiri ──────────
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (canteenName.isNotEmpty()) "Menu $canteenName" else "Menu Kantin Saya",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = onSurfaceColor,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                // Badge jumlah menu
+                                if (myMenuList.isNotEmpty()) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = YellowPrimary.copy(alpha = 0.15f)
+                                    ) {
+                                        Text(
+                                            "${myMenuList.size} menu",
+                                            fontSize = 11.sp,
+                                            color = YellowPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        if (filteredMyMenu.isEmpty()) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                            Icons.Default.NoFood, null,
+                                            modifier = Modifier.size(48.dp),
+                                            tint = onSurfaceVariant
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            if (searchQuery.isNotEmpty()) "Menu \"$searchQuery\" tidak ditemukan"
+                                            else "Belum ada menu di kantin ini",
+                                            color = onSurfaceVariant,
+                                            fontSize = 13.sp
+                                        )
+                                        if (searchQuery.isEmpty()) {
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            TextButton(onClick = { navController.navigate("seller_menu") }) {
+                                                Text("+ Tambah Menu", color = YellowPrimary, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Grid 2 kolom untuk menu kantin sendiri
+                            // Karena LazyColumn tidak bisa nested LazyVerticalGrid langsung,
+                            // kita render row per row secara manual
+                            val myMenuChunked = filteredMyMenu.chunked(2)
+                            items(myMenuChunked.size) { rowIndex ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    val rowItems = myMenuChunked[rowIndex]
+                                    rowItems.forEach { item ->
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            SellerMenuCard(
+                                                item = item,
+                                                isMine = true,
+                                                onClick = { navController.navigate("menu_detail/${item.id}") },
+                                                onEdit = { navController.navigate("edit_menu/${item.id}") },
+                                                onDelete = { showDeleteDialog = item }
+                                            )
+                                        }
+                                    }
+                                    // Jika baris ganjil (item terakhir sendirian), isi slot kosong
+                                    if (rowItems.size < 2) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                            }
+                        }
+
+                        // ── Section: Lihat Juga dari Kantin Lain ──
+                        if (filteredOtherMenu.isNotEmpty()) {
+                            item {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.Store,
+                                        null,
+                                        tint = onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        "Lihat juga dari kantin lain",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 15.sp,
+                                        color = onSurfaceColor
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                            }
+
+                            // Grid 2 kolom untuk menu kantin lain
+                            val otherMenuChunked = filteredOtherMenu.chunked(2)
+                            items(otherMenuChunked.size) { rowIndex ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    val rowItems = otherMenuChunked[rowIndex]
+                                    rowItems.forEach { item ->
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            SellerMenuCard(
+                                                item = item,
+                                                isMine = false,
+                                                onClick = { navController.navigate("menu_detail/${item.id}") },
+                                                onEdit = {},
+                                                onDelete = {}
+                                            )
+                                        }
+                                    }
+                                    if (rowItems.size < 2) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
                             }
                         }
                     }
@@ -357,7 +497,9 @@ fun SellerMenuCard(
                 ) {
                     Button(
                         onClick = onEdit,
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3)),
                         contentPadding = PaddingValues(0.dp)
@@ -368,7 +510,9 @@ fun SellerMenuCard(
                     }
                     Button(
                         onClick = onDelete,
-                        modifier = Modifier.weight(1f).height(34.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp),
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RedError),
                         contentPadding = PaddingValues(0.dp)

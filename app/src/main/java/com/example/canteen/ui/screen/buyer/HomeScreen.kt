@@ -46,7 +46,6 @@ fun HomeScreen(navController: NavController) {
     val repository = remember { FirebaseRepository(context) }
     val scope = rememberCoroutineScope()
 
-    // 🔥 SharedPreferences untuk foto profil
     val sharedPref = context.getSharedPreferences("user_session", Context.MODE_PRIVATE)
     val profileImage = sharedPref.getString("profile_image", null)
 
@@ -61,7 +60,6 @@ fun HomeScreen(navController: NavController) {
     val isDarkMode = LocalDarkMode.current
     val toggleDarkMode = LocalOnDarkModeToggle.current
 
-    // Warna dinamis berdasarkan mode
     val bgColor = MaterialTheme.colorScheme.background
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -125,12 +123,17 @@ fun HomeScreen(navController: NavController) {
                         Image(
                             painter = rememberAsyncImagePainter(item.imageUrl),
                             contentDescription = item.name,
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else {
                         Box(
-                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(bgColor),
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(bgColor),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.Default.Fastfood, null, tint = YellowPrimary)
@@ -160,7 +163,9 @@ fun HomeScreen(navController: NavController) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = { if (sheetQuantity > 1) sheetQuantity-- },
-                            modifier = Modifier.size(36.dp).background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
                         ) {
                             Text("−", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = onSurfaceColor)
                         }
@@ -172,7 +177,9 @@ fun HomeScreen(navController: NavController) {
                         )
                         IconButton(
                             onClick = { sheetQuantity++ },
-                            modifier = Modifier.size(36.dp).background(YellowPrimary, RoundedCornerShape(8.dp))
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(YellowPrimary, RoundedCornerShape(8.dp))
                         ) {
                             Text("+", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Black)
                         }
@@ -213,7 +220,9 @@ fun HomeScreen(navController: NavController) {
                         }
                     },
                     enabled = !isAddingToCart && !isCheckingOut,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
                         contentColor = onSurfaceColor
@@ -231,7 +240,7 @@ fun HomeScreen(navController: NavController) {
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Checkout
+                // Checkout Sekarang — single item, 1 kantin, langsung buat 1 order
                 Button(
                     onClick = {
                         scope.launch {
@@ -250,6 +259,7 @@ fun HomeScreen(navController: NavController) {
                                         )
                                     )
                                     val total = item.price * sheetQuantity
+                                    // Return sekarang Result<List<String>>, tapi di sini pasti 1 item = 1 order
                                     repository.createOrder(user.id, user.name, orderItems, total)
                                         .onSuccess {
                                             Toast.makeText(context, "Pesanan berhasil!", Toast.LENGTH_SHORT).show()
@@ -269,7 +279,9 @@ fun HomeScreen(navController: NavController) {
                         }
                     },
                     enabled = !isCheckingOut && !isAddingToCart,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -308,16 +320,20 @@ fun HomeScreen(navController: NavController) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    // 🔥 AVATAR DENGAN FOTO PROFIL
                     Box(
-                        modifier = Modifier.size(40.dp).clip(CircleShape).background(YellowPrimary),
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(YellowPrimary),
                         contentAlignment = Alignment.Center
                     ) {
                         if (!profileImage.isNullOrEmpty()) {
                             Image(
                                 painter = rememberAsyncImagePainter(profileImage),
                                 contentDescription = "Foto Profil",
-                                modifier = Modifier.size(40.dp).clip(CircleShape),
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape),
                                 contentScale = ContentScale.Crop
                             )
                         } else {
@@ -345,7 +361,9 @@ fun HomeScreen(navController: NavController) {
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Cari makanan...", color = onSurfaceVariant) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = onSurfaceVariant) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
@@ -421,7 +439,9 @@ fun HomeScreen(navController: NavController) {
                         if (filteredMenu.isEmpty()) {
                             item(span = { GridItemSpan(2) }) {
                                 Box(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 40.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 40.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text("Tidak ada menu di kategori ini", color = onSurfaceVariant, fontSize = 14.sp)
@@ -452,32 +472,44 @@ fun NewMenuBannerCard(item: MenuItem, onClick: () -> Unit) {
     val bgColor = MaterialTheme.colorScheme.background
 
     Card(
-        modifier = Modifier.fillMaxWidth().height(160.dp).clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(160.dp)
+            .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(3.dp)
     ) {
         Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Column(
-                modifier = Modifier.weight(1f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 20.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     Surface(shape = RoundedCornerShape(6.dp), color = YellowPrimary) {
-                        Text("NEW MENU", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Black,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                        Text(
+                            "NEW MENU", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Black,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(item.name, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = onSurfaceColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(item.canteenName, fontSize = 11.sp, color = onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Surface(shape = RoundedCornerShape(10.dp), color = YellowPrimary, modifier = Modifier.clickable { onClick() }) {
-                    Text("Order Now", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Black,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
+                    Text(
+                        "Order Now", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Black,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
                 }
             }
             Box(
-                modifier = Modifier.width(140.dp).fillMaxHeight().clip(RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp))
+                modifier = Modifier
+                    .width(140.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp))
             ) {
                 if (item.imageUrl.isNotEmpty()) {
                     Image(
@@ -509,7 +541,9 @@ fun MenuGridCard(
     val bgColor = MaterialTheme.colorScheme.background
 
     Card(
-        modifier = Modifier.fillMaxWidth().clickable { onClick() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = surfaceColor),
         elevation = CardDefaults.cardElevation(2.dp)
@@ -519,12 +553,19 @@ fun MenuGridCard(
                 Image(
                     painter = rememberAsyncImagePainter(item.imageUrl),
                     contentDescription = item.name,
-                    modifier = Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(12.dp)),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
-                    modifier = Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(12.dp)).background(bgColor),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(100.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.Fastfood, null, tint = YellowPrimary, modifier = Modifier.size(32.dp))
@@ -541,7 +582,9 @@ fun MenuGridCard(
             Spacer(modifier = Modifier.height(10.dp))
             Button(
                 onClick = onCartClick,
-                modifier = Modifier.fillMaxWidth().height(36.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = YellowPrimary, contentColor = Black),
                 shape = RoundedCornerShape(10.dp),
                 contentPadding = PaddingValues(0.dp)

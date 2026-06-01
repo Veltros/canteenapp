@@ -189,7 +189,6 @@ fun CartScreen(navController: NavController) {
                                     HorizontalDivider(color = dividerColor, thickness = 1.dp)
                                     Spacer(modifier = Modifier.height(8.dp))
 
-                                    // 💰 Subtotal per kantin
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.End
@@ -207,9 +206,29 @@ fun CartScreen(navController: NavController) {
                     }
                 }
 
+                // Info jumlah kantin jika lebih dari 1
+                if (groupedItems.size > 1) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        color = YellowPrimary.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "ℹ️ Pesananmu dari ${groupedItems.size} kantin akan dibuat terpisah",
+                            fontSize = 12.sp,
+                            color = onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = surfaceColor)
                 ) {
@@ -233,12 +252,17 @@ fun CartScreen(navController: NavController) {
                                     isCheckingOut = true
                                     try {
                                         repository.getCurrentUser().onSuccess { user ->
+                                            // createOrder sekarang return Result<List<String>>
                                             repository.createOrder(user.id, user.name, cartItems, totalPrice)
-                                                .onSuccess {
+                                                .onSuccess { orderIds ->
                                                     repository.clearCart(user.id)
                                                     cartItems = emptyList()
                                                     cartCount = 0
-                                                    Toast.makeText(context, "Pesanan berhasil dibuat!", Toast.LENGTH_SHORT).show()
+                                                    val msg = if (orderIds.size > 1)
+                                                        "Pesanan berhasil! (${orderIds.size} kantin)"
+                                                    else
+                                                        "Pesanan berhasil dibuat!"
+                                                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                                                     navController.navigate("orders") {
                                                         popUpTo("cart") { inclusive = true }
                                                     }
@@ -285,12 +309,16 @@ fun CartItemCard(
             Image(
                 painter = rememberAsyncImagePainter(item.imageUrl),
                 contentDescription = null,
-                modifier = Modifier.size(48.dp).background(inputBg, RoundedCornerShape(8.dp)),
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(inputBg, RoundedCornerShape(8.dp)),
                 contentScale = ContentScale.Crop
             )
         } else {
             Box(
-                modifier = Modifier.size(48.dp).background(inputBg, RoundedCornerShape(8.dp)),
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(inputBg, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text("No img", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))

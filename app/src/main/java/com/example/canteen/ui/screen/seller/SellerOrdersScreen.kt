@@ -33,7 +33,6 @@ import java.util.*
 @Composable
 fun SellerOrdersScreen(navController: NavController) {
 
-    // 🌗 Color scheme variables
     val bgColor = MaterialTheme.colorScheme.background
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -52,11 +51,17 @@ fun SellerOrdersScreen(navController: NavController) {
     val snackbarHostState = remember { SnackbarHostState() }
     var snackMsg by remember { mutableStateOf<String?>(null) }
 
-    // Filter tab
     var selectedTab by remember { mutableStateOf(0) }
     val tabs = listOf("Semua", "Pending", "Diproses")
 
-    // 🔥 Pecah order, hanya tampilkan item milik kantin seller
+    /**
+     * Karena sekarang setiap order sudah 1 kantin = 1 dokumen (split di createOrder),
+     * flatOrders tetap ada untuk filter item per kantin (jaga-jaga data lama),
+     * tapi ID yang dipakai adalah order.id asli — BUKAN gabungan.
+     *
+     * Key di LazyColumn pakai kombinasi id + menuId supaya unik secara visual,
+     * tapi orderId yang dikirim ke updateOrderStatus tetap id asli.
+     */
     val flatOrders by remember(orders, canteenId) {
         derivedStateOf {
             orders.flatMap { order ->
@@ -64,7 +69,7 @@ fun SellerOrdersScreen(navController: NavController) {
                     .filter { it.canteenId == canteenId }
                     .map { item ->
                         Order(
-                            id = order.id + "_" + item.menuId,
+                            id = order.id,  // ✅ ID asli Firestore, bukan gabungan
                             userId = order.userId,
                             userName = order.userName,
                             items = listOf(item),
@@ -147,7 +152,6 @@ fun SellerOrdersScreen(navController: NavController) {
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // Tab filter
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = surfaceColor,
@@ -200,7 +204,12 @@ fun SellerOrdersScreen(navController: NavController) {
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(filteredOrders, key = { it.id }) { order ->
+                        // Key pakai gabungan id + menuId supaya unik di LazyColumn,
+                        // tapi order.id di dalam tetap ID asli Firestore
+                        items(
+                            filteredOrders,
+                            key = { it.id + "_" + (it.items.firstOrNull()?.menuId ?: "") }
+                        ) { order ->
                             SellerOrderCard(
                                 order = order,
                                 isProcessing = processingId == order.id,
@@ -265,7 +274,6 @@ fun SellerOrderCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
 
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -295,7 +303,6 @@ fun SellerOrderCard(
             HorizontalDivider(color = outlineVariant)
             Spacer(Modifier.height(10.dp))
 
-            // Items (hanya 1 per card karena sudah dipecah)
             order.items.forEach { item ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -317,7 +324,6 @@ fun SellerOrderCard(
             HorizontalDivider(color = outlineVariant)
             Spacer(Modifier.height(8.dp))
 
-            // Total
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -331,7 +337,6 @@ fun SellerOrderCard(
 
             Spacer(Modifier.height(14.dp))
 
-            // Action buttons
             if (isProcessing) {
                 Box(Modifier.fillMaxWidth(), Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(28.dp), color = YellowPrimary, strokeWidth = 2.dp)
